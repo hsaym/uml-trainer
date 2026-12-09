@@ -1,0 +1,7 @@
+# Erzeugte Dateien des Windows-Starters
+windows-launcher/html_data.h
+windows-launcher/*.res
+windows-launcher/*.exe
+# Betriebssystem
+.DS_Store
+Thumbs.db

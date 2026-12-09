@@ -1,0 +1,17 @@
+{
+  "name": "UML-Trainer",
+  "short_name": "UML-Trainer",
+  "description": "UML-Diagramme üben: Anwendungsfall-, Aktivitäts-, Klassen-, Sequenz- und Zustandsdiagramme mit automatischer Kontrolle und Musterlösungen.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef1f6",
+  "theme_color": "#1e293b",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
