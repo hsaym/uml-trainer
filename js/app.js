@@ -83,11 +83,11 @@ function pfeilLeiste() {
     const kinds = allEdges(D.type).filter(k => (k === 'aclink') === (e.kind === 'aclink') && (k === 'noteLink') === (e.kind === 'noteLink'));
     let h = '';
     if (kinds.length > 1) h += `<select data-b="kind" title="Art der Verbindung">${kinds.map(k => `<option value="${k}"${e.kind === k ? ' selected' : ''}>${esc(EK[k].name)}</option>`).join('')}</select>`;
-    if (e.kind !== 'aclink' && e.kind !== 'noteLink') h += `<button data-b="rev" title="Richtung umkehren">⇄</button>`;
+    if (e.kind !== 'aclink' && e.kind !== 'noteLink') h += `<button data-b="rev" title="Richtung umkehren">${ic('swap')}</button>`;
     if (freierPfeil(e)) h += `<button data-b="orth" class="${e.orth ? 'an' : ''}" title="${e.orth ? 'Rechtwinklig an – klicken für gerade Linie' : 'Rechtwinklig führen (nur waagerecht/senkrecht)'}">⌐</button>`;
     if (EK[e.kind].msg) h += `<button data-b="up" title="Nachricht früher">▲</button><button data-b="down" title="Nachricht später">▼</button>`;
     if (e.kind !== 'aclink' && e.kind !== 'noteLink') h += `<button data-b="text" title="Beschriftung schreiben">A</button>`;
-    h += `<button data-b="del" title="Pfeil löschen">✕</button>`;
+    h += `<button data-b="del" title="Pfeil löschen">${ic('x')}</button>`;
     bar.innerHTML = h;
     const sel = bar.querySelector('select');
     if (sel) sel.onchange = () => { pushUndo(); e.kind = sel.value; if (EK[e.kind].mult) { e.sm = e.sm || ''; e.tm = e.tm || ''; } App.edgeKind[D.type] = e.kind; render(); renderProps(); persistSoon(); };
@@ -317,7 +317,7 @@ function createEdge(fromN, toN, kind, y) {
   D.edges.push(e);
   App.sel = { edge: e.id }; render(); renderProps(); persistSoon();
   if (pr) toast(pr.msg);
-  else if (kind === 'agg' || kind === 'comp') toast('Die Raute sitzt jetzt bei „' + (b.text || 'Ziel') + '“ (dem Ganzen). Falsch herum? In der Pfeil-Leiste ⇄ drücken.');
+  else if (kind === 'agg' || kind === 'comp') toast('Die Raute sitzt jetzt bei „' + (b.text || 'Ziel') + '“ (dem Ganzen). Falsch herum? In der Pfeil-Leiste auf „Richtung umkehren“ klicken.');
   return e;
 }
 function startConnectMode(kind, fromNode) {
@@ -1034,8 +1034,8 @@ function renderProps() {
     }
     if (n.kind === 'activation') h += `<div class="pinfo">${n.on && byId(n.on) ? 'Liegt auf der Lebenslinie ' + esc(q(byId(n.on).text)) + '.' : 'Liegt auf keiner Lebenslinie – ziehe den Balken auf eine Lebenslinie.'}</div>`;
     h += '<div class="pbtns">';
-    if (canLink(n)) h += `<button class="btn small" id="pLink">➜ Verbindung von hier</button>`;
-    h += `<button class="btn small" id="pDel">✕ Löschen</button></div>`;
+    if (canLink(n)) h += `<button class="btn small" id="pLink">${ic('arrow')} Verbindung von hier</button>`;
+    h += `<button class="btn small" id="pDel">${ic('x')} Löschen</button></div>`;
     el.innerHTML = h;
     bindFields(n);
     if ($('#pLink')) $('#pLink').onclick = () => startConnectMode(currentEdgeKind(), n);
@@ -1061,12 +1061,12 @@ function renderProps() {
     }
     if (freierPfeil(e)) h += `<label class="pf"><span>Linienführung</span><select id="pOrth"><option value="">gerade (schräg erlaubt)</option><option value="1"${e.orth ? ' selected' : ''}>rechtwinklig (nur waagerecht/senkrecht)</option></select></label>`;
     h += '<div class="pbtns">';
-    if (e.kind !== 'aclink' && e.kind !== 'noteLink') h += `<button class="btn small" id="pRev">⇄ Richtung umkehren</button>`;
+    if (e.kind !== 'aclink' && e.kind !== 'noteLink') h += `<button class="btn small" id="pRev">${ic('swap')} Richtung umkehren</button>`;
     if (EK[e.kind].msg) h += `<button class="btn small" id="pUp">▲ früher</button><button class="btn small" id="pDown">▼ später</button>`;
     else if (e.pts && e.pts.length) h += `<button class="btn small" id="pStraight">Knicke entfernen</button>`;
     if (e.fa || e.ta) h += `<button class="btn small" id="pAnker" title="Der Pfeil sucht sich den Andockpunkt am Rand wieder selbst">Andockpunkte automatisch</button>`;
     if (e.off && Object.values(e.off).some(o => o && (o.x || o.y))) h += `<button class="btn small" id="pLabReset" title="Verschobene Beschriftungen wieder an ihren Standardplatz setzen">Beschriftung zurücksetzen</button>`;
-    h += `<button class="btn small" id="pDel">✕ Löschen</button></div>`;
+    h += `<button class="btn small" id="pDel">${ic('x')} Löschen</button></div>`;
     if (!EK[e.kind].msg) h += `<div class="pdesc" style="margin-top:10px"><b>So bearbeitest du den Pfeil:</b><ul class="plist">
       <li>Pfeil ziehen = Knick einfügen, Knick ziehen = verschieben (rastet waagerecht/senkrecht ein), Doppelklick auf Knick = entfernen</li>
       <li>Runden Endpunkt ziehen: auf ein anderes Element = umhängen, an eine Stelle am Rand = dort andocken (die blauen Punkte an den Seitenmitten rasten ein). Doppelklick auf den Endpunkt = wieder automatisch</li>

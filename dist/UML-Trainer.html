@@ -257,7 +257,7 @@ body.zieht-breite iframe,body.zieht-breite svg{pointer-events:none}
 #palette.mini .pitem span,#palette.mini .palType,#palette.mini .palHelp,#palette.mini .palMore small,#palette.mini h3{display:none}
 #palette.mini .pgrid{margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--line)}
 #palette.mini .palMore{text-align:center;padding:4px 0}
-/* ===== Dunkles Aussehen (Knopf „🌙 Dunkel“ oben rechts) ===== */
+/* ===== Dunkles Aussehen (Knopf „Dunkel“ oben rechts) ===== */
 html[data-theme="dunkel"]{
   color-scheme:dark;
   --bg:#0b1120; --panel:#172033; --paper:#1b2538; --soft:#1e293b; --hover:#24324a;
@@ -332,6 +332,45 @@ html[data-theme="dunkel"] svg text[fill="#1d2433"]{fill:var(--ink)}
 code.kopier{cursor:copy;display:inline-block;margin:3px 0;border:1px dashed var(--line)}
 .kiSicher{border-top:1px solid var(--line);padding-top:8px;margin-top:10px}
 
+/* ===== Symbole (SVG als Maske, nehmen die Textfarbe an) ===== */
+.ico{display:inline-block;width:1.05em;height:1.05em;vertical-align:-.17em;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;flex:none}
+.ico-save{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3h11l3 3v15H5z'/%3E%3Cpath d='M8 3v5h8V3M8 21v-7h8v7'/%3E%3C/svg%3E")}
+.ico-image{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Ccircle cx='9' cy='10' r='2'/%3E%3Cpath d='M21 17l-5-5-9 8'/%3E%3C/svg%3E")}
+.ico-file{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 3H6v18h12V7z'/%3E%3Cpath d='M14 3v4h4'/%3E%3C/svg%3E")}
+.ico-folder{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h6l2 2h10v11H3z'/%3E%3C/svg%3E")}
+.ico-archive{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='5'/%3E%3Cpath d='M5 9v11h14V9M10 13h4'/%3E%3C/svg%3E")}
+.ico-moon{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z'/%3E%3C/svg%3E")}
+.ico-sun{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'/%3E%3C/svg%3E")}
+.ico-gear{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Ccircle cx='12' cy='12' r='7'/%3E%3Cpath d='M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2'/%3E%3C/svg%3E")}
+.ico-help{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01'/%3E%3C/svg%3E")}
+.ico-bulb{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z'/%3E%3C/svg%3E")}
+.ico-check{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5l5 5L20 6.5'/%3E%3C/svg%3E")}
+.ico-x{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E")}
+.ico-ai{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='8' width='14' height='11' rx='2'/%3E%3Cpath d='M12 4v4M9.5 13v1.5M14.5 13v1.5M2 12v3M22 12v3'/%3E%3C/svg%3E")}
+.ico-eye{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E")}
+.ico-trash{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14'/%3E%3C/svg%3E")}
+.ico-plus{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E")}
+.ico-pencil{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 3l5 5L8 21H3v-5z'/%3E%3C/svg%3E")}
+.ico-edit{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5l4 4L8 20H4v-4z'/%3E%3C/svg%3E")}
+.ico-take{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Cpath d='M8 12l3 3 5-6'/%3E%3C/svg%3E")}
+.ico-download{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12M7 10l5 5 5-5M4 21h16'/%3E%3C/svg%3E")}
+.ico-upload{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21V9M7 14l5-5 5 5M4 3h16'/%3E%3C/svg%3E")}
+.ico-cursor{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3l14 7-6 2-2 6z'/%3E%3C/svg%3E")}
+.ico-undo{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 14L4 9l5-5'/%3E%3Cpath d='M4 9h10a6 6 0 0 1 0 12h-3'/%3E%3C/svg%3E")}
+.ico-redo{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 14l5-5-5-5'/%3E%3Cpath d='M20 9H10a6 6 0 0 0 0 12h3'/%3E%3C/svg%3E")}
+.ico-fit{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7'/%3E%3C/svg%3E")}
+.ico-refresh{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 12a8 8 0 1 1-2.3-5.7'/%3E%3Cpath d='M20 4v5h-5'/%3E%3C/svg%3E")}
+.ico-swap{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4'/%3E%3C/svg%3E")}
+.ico-arrow{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h15M13 6l6 6-6 6'/%3E%3C/svg%3E")}
+.ico-shuffle{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3'/%3E%3C/svg%3E")}
+.ico-note{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 3H6v18h12V7z'/%3E%3Cpath d='M14 3v4h4M9 13h6M9 17h4'/%3E%3C/svg%3E")}
+.ico-monitor{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='12' rx='1'/%3E%3Cpath d='M8 20h8M12 16v4'/%3E%3C/svg%3E")}
+.ico-key{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='15' r='4'/%3E%3Cpath d='M11 12l9-9M17 6l3 3M15 8l2 2'/%3E%3C/svg%3E")}
+.ico-cloud{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z'/%3E%3C/svg%3E")}
+.ico-warn{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3L2 20h20z'/%3E%3Cpath d='M12 10v4M12 17h.01'/%3E%3C/svg%3E")}
+.ico-half{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M12 4v16'/%3E%3C/svg%3E")}
+.ico-info{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v6M12 7.5h.01'/%3E%3C/svg%3E")}
+
 </style>
   <script>
     // Gespeichertes Aussehen (hell/dunkel) sofort setzen, damit nichts aufblitzt
@@ -342,18 +381,18 @@ code.kopier{cursor:copy;display:inline-block;margin:3px 0;border:1px dashed var(
 <header>
   <div class="brand"><span class="logo"></span>UML-Trainer<small>für die IHK-Prüfung FIAE</small></div>
   <nav id="typeTabs"></nav>
-  <div class="menuWrap"><button id="btnFile" class="btn" title="Speichern und Öffnen">💾 Datei ▾</button>
+  <div class="menuWrap"><button id="btnFile" class="btn" title="Speichern und Öffnen"><i class="ico ico-save"></i> Datei ▾</button>
     <div id="fileMenu" class="menu" hidden>
-      <button data-act="png">🖼 Zeichnung als Bild speichern (PNG)</button>
-      <button data-act="drawing">📄 Zeichnung als Datei speichern</button>
-      <button data-act="open">📂 Datei öffnen (Zeichnung, Aufgaben oder Sicherung)</button>
+      <button data-act="png"><i class="ico ico-image"></i> Zeichnung als Bild speichern (PNG)</button>
+      <button data-act="drawing"><i class="ico ico-file"></i> Zeichnung als Datei speichern</button>
+      <button data-act="open"><i class="ico ico-folder"></i> Datei öffnen (Zeichnung, Aufgaben oder Sicherung)</button>
       <hr>
-      <button data-act="backup">🗄 Komplette Sicherung speichern</button>
+      <button data-act="backup"><i class="ico ico-archive"></i> Komplette Sicherung speichern</button>
       <small>Sicherung = alle Zeichnungen, eigenen Aufgaben und dein Fortschritt – zum Aufheben oder für einen anderen PC.</small>
     </div></div>
-  <button id="btnTheme" class="btn" title="Zwischen hellem und dunklem Aussehen wechseln">🌙 Dunkel</button>
-  <button id="btnSettings" class="btn" title="Einstellungen für die freiwillige KI-Prüfung: lokale KI, anderer KI-Dienst oder Claude">⚙ KI</button>
-  <button id="btnHelp" class="btn" title="Anleitung">❓ Hilfe</button>
+  <button id="btnTheme" class="btn" title="Zwischen hellem und dunklem Aussehen wechseln"><i class="ico ico-moon"></i> Dunkel</button>
+  <button id="btnSettings" class="btn" title="Einstellungen für die freiwillige KI-Prüfung: lokale KI, anderer KI-Dienst oder Claude"><i class="ico ico-gear"></i> KI</button>
+  <button id="btnHelp" class="btn" title="Anleitung"><i class="ico ico-help"></i> Hilfe</button>
 </header>
 
 <section id="taskBar">
@@ -363,23 +402,23 @@ code.kopier{cursor:copy;display:inline-block;margin:3px 0;border:1px dashed var(
     <button id="btnNext" class="btn small" title="Nächste Aufgabe">▶</button>
     <span id="taskBadges"></span>
     <span class="spacer"></span>
-    <button id="btnHint" class="btn">💡 Hinweis</button>
-    <button id="btnCheck" class="btn primary">✔ Lösung prüfen</button>
-    <button id="btnAI" class="btn" title="Freiwillig: Zeichnung von einer KI bewerten lassen – lokal auf deinem PC (Ollama) oder über einen KI-Dienst deiner Wahl">🤖 Mit KI prüfen</button>
-    <button id="btnSolution" class="btn">👁 Lösung anzeigen</button>
-    <button id="btnReset" class="btn ghost" title="Alle Elemente dieser Aufgabe löschen">🗑 Leeren</button>
+    <button id="btnHint" class="btn"><i class="ico ico-bulb"></i> Hinweis</button>
+    <button id="btnCheck" class="btn primary"><i class="ico ico-check"></i> Lösung prüfen</button>
+    <button id="btnAI" class="btn" title="Freiwillig: Zeichnung von einer KI bewerten lassen – lokal auf deinem PC (Ollama) oder über einen KI-Dienst deiner Wahl"><i class="ico ico-ai"></i> Mit KI prüfen</button>
+    <button id="btnSolution" class="btn"><i class="ico ico-eye"></i> Lösung anzeigen</button>
+    <button id="btnReset" class="btn ghost" title="Alle Elemente dieser Aufgabe löschen"><i class="ico ico-trash"></i> Leeren</button>
     <button id="btnCollapse" class="btn small ghost" title="Aufgabentext ein-/ausblenden">▲</button>
   </div>
   <div id="customBar" hidden>
     <b>Eigene Aufgaben:</b>
-    <button id="cNew" class="btn small primary">＋ Neue Aufgabe</button>
-    <button id="cEdit" class="btn small">✎ Bearbeiten</button>
-    <button id="cSol" class="btn small">✏ Musterlösung zeichnen</button>
-    <button id="cTake" class="btn small" title="Deine aktuelle Zeichnung wird als Musterlösung gespeichert">⇪ Meine Zeichnung als Lösung</button>
-    <button id="cDel" class="btn small">🗑 Löschen</button>
+    <button id="cNew" class="btn small primary"><i class="ico ico-plus"></i> Neue Aufgabe</button>
+    <button id="cEdit" class="btn small"><i class="ico ico-edit"></i> Bearbeiten</button>
+    <button id="cSol" class="btn small"><i class="ico ico-pencil"></i> Musterlösung zeichnen</button>
+    <button id="cTake" class="btn small" title="Deine aktuelle Zeichnung wird als Musterlösung gespeichert"><i class="ico ico-take"></i> Meine Zeichnung als Lösung</button>
+    <button id="cDel" class="btn small"><i class="ico ico-trash"></i> Löschen</button>
     <span class="spacer"></span>
-    <button id="cExport" class="btn small">⇩ Aufgaben exportieren</button>
-    <button id="cImport" class="btn small">⇧ Aufgaben importieren</button>
+    <button id="cExport" class="btn small"><i class="ico ico-download"></i> Aufgaben exportieren</button>
+    <button id="cImport" class="btn small"><i class="ico ico-upload"></i> Aufgaben importieren</button>
     <span id="cSolState" class="badge"></span>
   </div>
   <div id="taskBody">
@@ -397,17 +436,17 @@ code.kopier{cursor:copy;display:inline-block;margin:3px 0;border:1px dashed var(
   <div id="palResizer" class="resizer" title="Ziehen = Breite der Werkzeugleiste ändern · Doppelklick = Standardbreite"></div>
   <section id="work">
     <div id="toolbar">
-      <button id="btnSelectMode" class="btn small on" title="Auswählen und verschieben (Esc)">↖ Auswählen</button>
+      <button id="btnSelectMode" class="btn small on" title="Auswählen und verschieben (Esc)"><i class="ico ico-cursor"></i> Auswählen</button>
       <span class="sep"></span>
-      <button id="btnUndo" class="btn small" title="Rückgängig (Strg+Z)">↶ Rückgängig</button>
-      <button id="btnRedo" class="btn small" title="Wiederholen (Strg+Y)">↷</button>
+      <button id="btnUndo" class="btn small" title="Rückgängig (Strg+Z)"><i class="ico ico-undo"></i> Rückgängig</button>
+      <button id="btnRedo" class="btn small" title="Wiederholen (Strg+Y)"><i class="ico ico-redo"></i></button>
       <span class="sep"></span>
       <button id="btnZoomOut" class="btn small" title="Verkleinern">−</button>
       <span id="zoomLabel">100%</span>
       <button id="btnZoomIn" class="btn small" title="Vergrößern">+</button>
-      <button id="btnFit" class="btn small" title="Ganze Zeichnung zeigen">⤢ Alles</button>
+      <button id="btnFit" class="btn small" title="Ganze Zeichnung zeigen"><i class="ico ico-fit"></i> Alles</button>
       <span class="sep"></span>
-      <button id="btnDelete" class="btn small" title="Auswahl löschen (Entf)">✕ Löschen</button>
+      <button id="btnDelete" class="btn small" title="Auswahl löschen (Entf)"><i class="ico ico-x"></i> Löschen</button>
       <div id="status"></div>
     </div>
     <div id="solBanner" hidden></div>
@@ -424,7 +463,7 @@ code.kopier{cursor:copy;display:inline-block;margin:3px 0;border:1px dashed var(
         <div id="block" hidden></div>
       </div>
       <div id="solPane" hidden>
-        <div class="spHead"><b>Musterlösung</b><span id="spTitle"></span><button id="spZoomOut" class="btn small" title="Kleiner">−</button><button id="spZoomIn" class="btn small" title="Größer">+</button><button id="spClose" class="btn small">✕ Schließen</button></div>
+        <div class="spHead"><b>Musterlösung</b><span id="spTitle"></span><button id="spZoomOut" class="btn small" title="Kleiner">−</button><button id="spZoomIn" class="btn small" title="Größer">+</button><button id="spClose" class="btn small"><i class="ico ico-x"></i> Schließen</button></div>
         <div class="spBody"><svg id="solSvg" xmlns="http://www.w3.org/2000/svg"></svg></div>
         <div id="spExplain"></div>
       </div>
@@ -436,12 +475,12 @@ code.kopier{cursor:copy;display:inline-block;margin:3px 0;border:1px dashed var(
     <div id="props"></div>
   </aside>
   <div id="resultDrawer" hidden>
-    <div class="rdHead"><h3>Ergebnis der Kontrolle</h3><button id="rdAgain" class="btn small">↻ Erneut prüfen</button><button id="rdClose" class="btn small">✕</button></div>
+    <div class="rdHead"><h3>Ergebnis der Kontrolle</h3><button id="rdAgain" class="btn small"><i class="ico ico-refresh"></i> Erneut prüfen</button><button id="rdClose" class="btn small" title="Schließen"><i class="ico ico-x"></i></button></div>
     <div id="rdBody"></div>
   </div>
 </main>
 
-<div id="modal" hidden><div class="mbox"><div class="mhead"><h2 id="mTitle">Anleitung</h2><button id="mClose" class="btn">✕ Schließen</button></div><div class="mbody" id="mBody"></div></div></div>
+<div id="modal" hidden><div class="mbox"><div class="mhead"><h2 id="mTitle">Anleitung</h2><button id="mClose" class="btn"><i class="ico ico-x"></i> Schließen</button></div><div class="mbody" id="mBody"></div></div></div>
 <div id="toast"></div>
 <div id="ghost"></div>
 
@@ -452,6 +491,7 @@ code.kopier{cursor:copy;display:inline-block;margin:3px 0;border:1px dashed var(
    ===================================================================== */
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ic = name => `<i class="ico ico-${name}"></i>`;   // Symbol aus css/style.css
 const clone = o => JSON.parse(JSON.stringify(o));
 const q = s => '„' + (s && String(s).trim() ? String(s).trim() : '…') + '“';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1124,11 +1164,11 @@ function pfeilLeiste() {
     const kinds = allEdges(D.type).filter(k => (k === 'aclink') === (e.kind === 'aclink') && (k === 'noteLink') === (e.kind === 'noteLink'));
     let h = '';
     if (kinds.length > 1) h += `<select data-b="kind" title="Art der Verbindung">${kinds.map(k => `<option value="${k}"${e.kind === k ? ' selected' : ''}>${esc(EK[k].name)}</option>`).join('')}</select>`;
-    if (e.kind !== 'aclink' && e.kind !== 'noteLink') h += `<button data-b="rev" title="Richtung umkehren">⇄</button>`;
+    if (e.kind !== 'aclink' && e.kind !== 'noteLink') h += `<button data-b="rev" title="Richtung umkehren">${ic('swap')}</button>`;
     if (freierPfeil(e)) h += `<button data-b="orth" class="${e.orth ? 'an' : ''}" title="${e.orth ? 'Rechtwinklig an – klicken für gerade Linie' : 'Rechtwinklig führen (nur waagerecht/senkrecht)'}">⌐</button>`;
     if (EK[e.kind].msg) h += `<button data-b="up" title="Nachricht früher">▲</button><button data-b="down" title="Nachricht später">▼</button>`;
     if (e.kind !== 'aclink' && e.kind !== 'noteLink') h += `<button data-b="text" title="Beschriftung schreiben">A</button>`;
-    h += `<button data-b="del" title="Pfeil löschen">✕</button>`;
+    h += `<button data-b="del" title="Pfeil löschen">${ic('x')}</button>`;
     bar.innerHTML = h;
     const sel = bar.querySelector('select');
     if (sel) sel.onchange = () => { pushUndo(); e.kind = sel.value; if (EK[e.kind].mult) { e.sm = e.sm || ''; e.tm = e.tm || ''; } App.edgeKind[D.type] = e.kind; render(); renderProps(); persistSoon(); };
@@ -1358,7 +1398,7 @@ function createEdge(fromN, toN, kind, y) {
   D.edges.push(e);
   App.sel = { edge: e.id }; render(); renderProps(); persistSoon();
   if (pr) toast(pr.msg);
-  else if (kind === 'agg' || kind === 'comp') toast('Die Raute sitzt jetzt bei „' + (b.text || 'Ziel') + '“ (dem Ganzen). Falsch herum? In der Pfeil-Leiste ⇄ drücken.');
+  else if (kind === 'agg' || kind === 'comp') toast('Die Raute sitzt jetzt bei „' + (b.text || 'Ziel') + '“ (dem Ganzen). Falsch herum? In der Pfeil-Leiste auf „Richtung umkehren“ klicken.');
   return e;
 }
 function startConnectMode(kind, fromNode) {
@@ -2075,8 +2115,8 @@ function renderProps() {
     }
     if (n.kind === 'activation') h += `<div class="pinfo">${n.on && byId(n.on) ? 'Liegt auf der Lebenslinie ' + esc(q(byId(n.on).text)) + '.' : 'Liegt auf keiner Lebenslinie – ziehe den Balken auf eine Lebenslinie.'}</div>`;
     h += '<div class="pbtns">';
-    if (canLink(n)) h += `<button class="btn small" id="pLink">➜ Verbindung von hier</button>`;
-    h += `<button class="btn small" id="pDel">✕ Löschen</button></div>`;
+    if (canLink(n)) h += `<button class="btn small" id="pLink">${ic('arrow')} Verbindung von hier</button>`;
+    h += `<button class="btn small" id="pDel">${ic('x')} Löschen</button></div>`;
     el.innerHTML = h;
     bindFields(n);
     if ($('#pLink')) $('#pLink').onclick = () => startConnectMode(currentEdgeKind(), n);
@@ -2102,12 +2142,12 @@ function renderProps() {
     }
     if (freierPfeil(e)) h += `<label class="pf"><span>Linienführung</span><select id="pOrth"><option value="">gerade (schräg erlaubt)</option><option value="1"${e.orth ? ' selected' : ''}>rechtwinklig (nur waagerecht/senkrecht)</option></select></label>`;
     h += '<div class="pbtns">';
-    if (e.kind !== 'aclink' && e.kind !== 'noteLink') h += `<button class="btn small" id="pRev">⇄ Richtung umkehren</button>`;
+    if (e.kind !== 'aclink' && e.kind !== 'noteLink') h += `<button class="btn small" id="pRev">${ic('swap')} Richtung umkehren</button>`;
     if (EK[e.kind].msg) h += `<button class="btn small" id="pUp">▲ früher</button><button class="btn small" id="pDown">▼ später</button>`;
     else if (e.pts && e.pts.length) h += `<button class="btn small" id="pStraight">Knicke entfernen</button>`;
     if (e.fa || e.ta) h += `<button class="btn small" id="pAnker" title="Der Pfeil sucht sich den Andockpunkt am Rand wieder selbst">Andockpunkte automatisch</button>`;
     if (e.off && Object.values(e.off).some(o => o && (o.x || o.y))) h += `<button class="btn small" id="pLabReset" title="Verschobene Beschriftungen wieder an ihren Standardplatz setzen">Beschriftung zurücksetzen</button>`;
-    h += `<button class="btn small" id="pDel">✕ Löschen</button></div>`;
+    h += `<button class="btn small" id="pDel">${ic('x')} Löschen</button></div>`;
     if (!EK[e.kind].msg) h += `<div class="pdesc" style="margin-top:10px"><b>So bearbeitest du den Pfeil:</b><ul class="plist">
       <li>Pfeil ziehen = Knick einfügen, Knick ziehen = verschieben (rastet waagerecht/senkrecht ein), Doppelklick auf Knick = entfernen</li>
       <li>Runden Endpunkt ziehen: auf ein anderes Element = umhängen, an eine Stelle am Rand = dort andocken (die blauen Punkte an den Seitenmitten rasten ein). Doppelklick auf den Endpunkt = wieder automatisch</li>
@@ -3030,7 +3070,7 @@ function checkClass(U, Sd) {
     const parts = [], miss = []; let total = 0, got = 0;
     const chk = (groups, labels, own, other, word) => groups.forEach((g, i) => {
       total++;
-      if (kwScore(own, g)) { got++; parts.push('✔ ' + labels[i]); }
+      if (kwScore(own, g)) { got++; parts.push(labels[i]); }
       else if (kwScore(other, g)) { got += 0.5; miss.push(`${labels[i]} steht im falschen Bereich (gehört zu den ${word})`); }
       else miss.push(`${word === 'Attributen' ? 'Attribut' : 'Methode'} ${q(labels[i])} fehlt`);
     });
@@ -3038,7 +3078,7 @@ function checkClass(U, Sd) {
     chk(s.meta.ok, s.meta.okl, u.ops || '', u.attrs || '', 'Methoden');
     if (total) {
       const st = got === total ? 'ok' : got > 0 ? 'part' : 'bad';
-      add(R, st, `Inhalt von ${nmU(uid)}: ` + (miss.length ? miss.join('; ') + (parts.length ? ' (richtig: ' + parts.map(p => p.slice(2)).join(', ') + ')' : '') : 'alle Attribute/Methoden vorhanden.'), [uid]);
+      add(R, st, `Inhalt von ${nmU(uid)}: ` + (miss.length ? miss.join('; ') + (parts.length ? ' (richtig: ' + parts.join(', ') + ')' : '') : 'alle Attribute/Methoden vorhanden.'), [uid]);
       if (st !== 'ok') mark(R, [uid], 'warn');
     }
     if (s.stereo && String(s.stereo).trim()) {
@@ -3275,7 +3315,7 @@ const CUSTOM_PLACEHOLDER = {
   text: `Hier legst du eigene Aufgaben an – zum Beispiel aus alten IHK-Prüfungen, aus dem Unterricht oder aus dem Internet.
 
 So geht es:
-1. Klicke auf „＋ Neue Aufgabe“.
+1. Klicke auf „Neue Aufgabe“.
 2. Kopiere den Aufgabentext (z. B. aus einem PDF) und füge ihn mit Strg+V ein. Wähle die Diagrammart.
 3. Zeichne einmal die Musterlösung (z. B. nach den Lösungshinweisen). Danach korrigiert das Programm deine Übungen dazu.
    Ohne Musterlösung kannst du die KI-Korrektur nutzen.`
@@ -3297,7 +3337,7 @@ function openTaskDialog(edit) {
     <label class="pf"><span>Aufgabentext</span><textarea id="fText" class="big" placeholder="Kopiere den Aufgabentext z. B. aus einem PDF oder einer Internetseite und füge ihn hier mit Strg+V ein.">${esc(t.text)}</textarea></label>
     <label class="pf"><span>Hinweise (optional, ein Hinweis pro Zeile)</span><textarea id="fHints" placeholder="z. B. Es gibt zwei Akteure.">${esc((t.hints || []).join('\n'))}</textarea></label>
     <label class="pf"><span>Erklärung zur Musterlösung (optional)</span><textarea id="fExplain" placeholder="Wird bei „Lösung anzeigen“ unter der Musterlösung angezeigt.">${esc(t.explain || '')}</textarea></label>
-    <div class="formBtns"><button class="btn" onclick="closeModal()">Abbrechen</button><button class="btn primary" id="fSave">💾 Aufgabe speichern</button></div>
+    <div class="formBtns"><button class="btn" onclick="closeModal()">Abbrechen</button><button class="btn primary" id="fSave">${ic('save')} Aufgabe speichern</button></div>
   </div>`);
   $('#fText').focus();
   $('#fSave').onclick = () => {
@@ -3313,7 +3353,7 @@ function openTaskDialog(edit) {
       hints: $('#fHints').value.split('\n').map(x => x.trim()).filter(Boolean), explain: $('#fExplain').value.trim(),
     });
     Custom.upsert(nt); closeModal(); openTask('custom', nt.id);
-    if (!edit) toast('Aufgabe gespeichert. Klicke auf „✏ Musterlösung zeichnen“, damit das Programm deine Übungen korrigieren kann.');
+    if (!edit) toast('Aufgabe gespeichert. Klicke auf „Musterlösung zeichnen“, damit das Programm deine Übungen korrigieren kann.');
   };
 }
 function enterSolEdit() {
@@ -3393,7 +3433,7 @@ async function openAnyFile() {
       const c = clone(t); c.custom = true; if (ids.has(c.id)) c.id = 'c' + Date.now().toString(36) + n; ids.add(c.id); l.push(c); n++;
     }
     Custom.save(l); openTask('custom', l.length ? l[l.length - n] && l[l.length - n].id : undefined);
-    toast(n + ' Aufgabe(n) importiert. Du findest sie unter „📝 Eigene“.'); return;
+    toast(n + ' Aufgabe(n) importiert. Du findest sie unter „Eigene“.'); return;
   }
   if (o.kind === 'backup') {
     if (!confirm('Sicherung laden? Deine aktuellen Zeichnungen, eigenen Aufgaben und dein Fortschritt werden durch die Sicherung ersetzt.')) return;
@@ -3546,12 +3586,12 @@ function openSettings(reason) {
   const dienst = LS.get('ai.url') || '';
   showModal('KI-Korrektur einrichten (freiwillig)', `<div class="form" style="padding-top:8px">
     ${reason ? `<div class="hint" style="margin-bottom:10px">${esc(reason)}</div>` : ''}
-    <p>Die KI-Korrektur ist <b>freiwillig</b>. „✔ Lösung prüfen“ funktioniert immer – ohne KI, ohne Konto und ohne Internet.</p>
+    <p>Die KI-Korrektur ist <b>freiwillig</b>. „Lösung prüfen“ funktioniert immer – ohne KI, ohne Konto und ohne Internet.</p>
     <p class="pdesc">An die KI gesendet werden nur: der Aufgabentext, die Diagrammart, eine Textbeschreibung deiner Zeichnung und – zur Orientierung – die Musterlösung. Keine Namen, keine Dateien.</p>
     <div class="kiWahl">
-      <label class="kiOpt"><input type="radio" name="kiArt" value="ollama"${art === 'ollama' ? ' checked' : ''}><span><b>💻 Lokal auf diesem PC</b> (Ollama)<br><small>kostenlos · kein Konto · deine Daten bleiben auf dem PC</small></span></label>
-      <label class="kiOpt"><input type="radio" name="kiArt" value="openai"${art === 'openai' ? ' checked' : ''}><span><b>🔑 Anderer KI-Dienst</b> mit Zugangsdaten<br><small>z. B. LM Studio, OpenAI, Mistral, Groq, OpenRouter oder ein Server deiner Schule</small></span></label>
-      <label class="kiOpt"><input type="radio" name="kiArt" value="claude"${art === 'claude' ? ' checked' : ''}><span><b>☁ Claude</b> (Anthropic)<br><small>eigener Zugangsschlüssel · kostet Geld</small></span></label>
+      <label class="kiOpt"><input type="radio" name="kiArt" value="ollama"${art === 'ollama' ? ' checked' : ''}><span><b>${ic('monitor')} Lokal auf diesem PC</b> (Ollama)<br><small>kostenlos · kein Konto · deine Daten bleiben auf dem PC</small></span></label>
+      <label class="kiOpt"><input type="radio" name="kiArt" value="openai"${art === 'openai' ? ' checked' : ''}><span><b>${ic('key')} Anderer KI-Dienst</b> mit Zugangsdaten<br><small>z. B. LM Studio, OpenAI, Mistral, Groq, OpenRouter oder ein Server deiner Schule</small></span></label>
+      <label class="kiOpt"><input type="radio" name="kiArt" value="claude"${art === 'claude' ? ' checked' : ''}><span><b>${ic('cloud')} Claude</b> (Anthropic)<br><small>eigener Zugangsschlüssel · kostet Geld</small></span></label>
     </div>
 
     <div class="kiTeil" data-art="ollama">
@@ -3564,7 +3604,7 @@ function openSettings(reason) {
           <li>Dieses Programm darf Ollama nur benutzen, wenn Ollama es erlaubt. Gib dazu in der Eingabeaufforderung ein:<br>
             <code class="kopier">setx OLLAMA_ORIGINS "${esc(fg.origin)}"</code><br>
             ${fg.datei
-              ? `<small>⚠ Du nutzt das Programm als Datei auf deinem PC. Dafür gibt es nur die Freigabe <b>„*“ = alle</b>. Das bedeutet: Solange Ollama läuft, könnte auch eine fremde Internetseite deine lokale KI benutzen (sie kann damit <b>nicht</b> an deine Dateien, aber Rechenleistung nutzen). Sicherer ist die Internet-Version des Programms (GitHub Pages) – dann steht hier genau ihre Adresse statt „*“. Beende Ollama, wenn du es nicht brauchst (Symbol unten rechts → „Quit Ollama“).</small>`
+              ? `<small>${ic('warn')} Du nutzt das Programm als Datei auf deinem PC. Dafür gibt es nur die Freigabe <b>„*“ = alle</b>. Das bedeutet: Solange Ollama läuft, könnte auch eine fremde Internetseite deine lokale KI benutzen (sie kann damit <b>nicht</b> an deine Dateien, aber Rechenleistung nutzen). Sicherer ist die Internet-Version des Programms (GitHub Pages) – dann steht hier genau ihre Adresse statt „*“. Beende Ollama, wenn du es nicht brauchst (Symbol unten rechts → „Quit Ollama“).</small>`
               : `<small>Damit darf nur genau diese Seite (${esc(fg.origin)}) deine lokale KI benutzen – keine andere Internetseite.</small>`}</li>
           <li><b>Ollama neu starten:</b> unten rechts neben der Uhr auf das Ollama-Symbol (Lama) → „Quit Ollama“, danach Ollama über das Startmenü wieder öffnen.</li>
           <li>Unten auf <b>„Verbindung testen“</b> klicken. Fragt der Browser „Zugriff auf Geräte im lokalen Netzwerk erlauben?“, klicke auf <b>Zulassen</b>.</li>
@@ -3609,8 +3649,8 @@ function openSettings(reason) {
       const r = await fetch($('#kOUrl').value.trim().replace(/\/+$/, '') + '/api/tags'); const j = await r.json();
       const namen = (j.models || []).map(m => m.name);
       $('#kOListe').innerHTML = namen.map(n => `<option value="${esc(n)}">`).join('');
-      out.innerHTML = namen.length ? '✔ Installiert: ' + namen.map(esc).join(', ') + '. Klicke in das Feld „Modell“, um eins auszuwählen.' : '✘ Ollama läuft, aber es ist noch kein Modell installiert. Gib in der Eingabeaufforderung ein: ollama pull qwen3:4b';
-    } catch (e) { out.innerHTML = '✘ ' + esc(ollamaFehlerText()); }
+      out.innerHTML = namen.length ? ic('check') + ' Installiert: ' + namen.map(esc).join(', ') + '. Klicke in das Feld „Modell“, um eins auszuwählen.' : ic('x') + ' Ollama läuft, aber es ist noch kein Modell installiert. Gib in der Eingabeaufforderung ein: ollama pull qwen3:4b';
+    } catch (e) { out.innerHTML = ic('x') + ' ' + esc(ollamaFehlerText()); }
   };
   const store = () => {
     const a = ($('input[name="kiArt"]:checked') || {}).value || 'ollama';
@@ -3628,8 +3668,8 @@ function openSettings(reason) {
   };
   $('#sTestBtn').onclick = async () => {
     store(); const out = $('#sTest'); out.innerHTML = '<span class="spin"></span>Teste die Verbindung … (eine lokale KI braucht beim ersten Mal bis zu einer Minute)';
-    try { const r = await callKI('Antworte nur mit dem JSON {"antwort":"bereit"}.', 'Verbindungsprüfung', 60); out.innerHTML = '✔ Verbindung klappt mit ' + esc(aiName()) + '. Antwort: ' + esc(String(r).slice(0, 60)); }
-    catch (e) { out.innerHTML = '✘ ' + esc(e.message); }
+    try { const r = await callKI('Antworte nur mit dem JSON {"antwort":"bereit"}.', 'Verbindungsprüfung', 60); out.innerHTML = ic('check') + ' Verbindung klappt mit ' + esc(aiName()) + '. Antwort: ' + esc(String(r).slice(0, 60)); }
+    catch (e) { out.innerHTML = ic('x') + ' ' + esc(e.message); }
   };
 }
 $('#btnSettings').onclick = () => openSettings();
@@ -3646,7 +3686,7 @@ async function callKI(system, user, maxTokens = 2500) {
   if (a === 'ollama') return callOllama(system, user);
   if (a === 'openai') return callOpenAI(system, user, maxTokens);
   if (a === 'claude') return callClaude(system, user, maxTokens);
-  throw new Error('Es ist noch keine KI eingerichtet. Klicke oben auf „⚙ KI“.');
+  throw new Error('Es ist noch keine KI eingerichtet. Klicke oben auf „KI“.');
 }
 async function mitZeitlimit(ms, f) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms);
@@ -3673,8 +3713,8 @@ async function callOllama(system, user) {
 }
 async function callOpenAI(system, user, maxTokens) {
   const url = (LS.get('ai.url') || '').replace(/\/+$/, ''), model = LS.get('ai.model') || '';
-  if (!url) throw new Error('Es ist keine Adresse für den KI-Dienst eingetragen. Klicke oben auf „⚙ KI“.');
-  if (!model) throw new Error('Es ist kein Modell eingetragen. Klicke oben auf „⚙ KI“.');
+  if (!url) throw new Error('Es ist keine Adresse für den KI-Dienst eingetragen. Klicke oben auf „KI“.');
+  if (!model) throw new Error('Es ist kein Modell eingetragen. Klicke oben auf „KI“.');
   const headers = { 'content-type': 'application/json' }, key = LS.get('ai.key'), nutzer = LS.get('ai.user'), pw = LS.get('ai.pass');
   if (key) headers.authorization = 'Bearer ' + key;
   else if (nutzer) headers.authorization = 'Basic ' + btoa(unescape(encodeURIComponent(nutzer + ':' + (pw || ''))));
@@ -3690,9 +3730,9 @@ async function callOpenAI(system, user, maxTokens) {
       ? 'Keine Verbindung zum lokalen Programm. Läuft es, und ist dort der Server gestartet? (LM Studio: Bereich „Developer“ → Server starten und „CORS“ einschalten.)'
       : 'Keine Verbindung zum KI-Dienst. Entweder fehlt das Internet, die Adresse ist falsch, oder der Dienst erlaubt keinen Zugriff direkt aus dem Browser.');
   }
-  if (res.status === 401) throw new Error('Die Zugangsdaten wurden abgelehnt. Prüfe Schlüssel bzw. Benutzername und Passwort unter „⚙ KI“.');
+  if (res.status === 401) throw new Error('Die Zugangsdaten wurden abgelehnt. Prüfe Schlüssel bzw. Benutzername und Passwort unter „KI“.');
   if (res.status === 403) throw new Error('Keine Berechtigung für dieses Modell oder diesen Dienst.');
-  if (res.status === 404) throw new Error('Adresse oder Modell wurde nicht gefunden. Prüfe beides unter „⚙ KI“.');
+  if (res.status === 404) throw new Error('Adresse oder Modell wurde nicht gefunden. Prüfe beides unter „KI“.');
   if (res.status === 402) throw new Error('Das Guthaben bei diesem Dienst ist aufgebraucht.');
   if (res.status === 429) throw new Error('Zu viele Anfragen oder Guthaben aufgebraucht. Warte kurz und versuche es erneut.');
   if (res.status >= 500) throw new Error('Der KI-Dienst ist gerade gestört. Bitte später noch einmal versuchen.');
@@ -3720,9 +3760,9 @@ async function callClaude(system, user, maxTokens = 2500) {
   clearTimeout(timer);
   if (!res.ok) {
     let msg = ''; try { const j = await res.json(); msg = (j.error && j.error.message) || ''; } catch (e) { }
-    if (res.status === 401) throw new Error('Der Zugangsschlüssel ist ungültig. Prüfe ihn unter „⚙ KI“.');
+    if (res.status === 401) throw new Error('Der Zugangsschlüssel ist ungültig. Prüfe ihn unter „KI“.');
     if (res.status === 403) throw new Error('Der Zugangsschlüssel hat keine Berechtigung.');
-    if (res.status === 404) throw new Error('Das gewählte Modell wurde nicht gefunden. Wähle unter „⚙ KI“ ein anderes Modell.');
+    if (res.status === 404) throw new Error('Das gewählte Modell wurde nicht gefunden. Wähle unter „KI“ ein anderes Modell.');
     if (res.status === 429) throw new Error('Zu viele Anfragen in kurzer Zeit. Warte eine Minute und versuche es erneut.');
     if (res.status === 400 && /credit|balance|billing/i.test(msg)) throw new Error('Dein Guthaben bei Anthropic ist aufgebraucht. Lade es unter console.anthropic.com auf.');
     if (res.status >= 500) throw new Error('Der KI-Dienst ist gerade überlastet oder gestört. Bitte später noch einmal versuchen.');
@@ -3761,18 +3801,18 @@ async function aiCheck() {
     const raw = await callKI(AI_SYSTEM, user);
     showAiResult(raw);
   } catch (e) {
-    $('#rdBody').innerHTML = `<div class="ritem bad"><span class="ic">✘</span><span>${esc(e.message)}</span></div><p class="pdesc">Die normale Kontrolle („✔ Lösung prüfen“) funktioniert weiterhin ohne KI und ohne Internet.</p>`;
+    $('#rdBody').innerHTML = `<div class="ritem bad"><span class="ic">${ic('x')}</span><span>${esc(e.message)}</span></div><p class="pdesc">Die normale Kontrolle („Lösung prüfen“) funktioniert weiterhin ohne KI und ohne Internet.</p>`;
   }
 }
 function showAiResult(raw) {
   let o = null;
   try { const a = raw.indexOf('{'), b = raw.lastIndexOf('}'); o = JSON.parse(raw.slice(a, b + 1)); } catch (e) { o = null; }
-  const item = (st, text) => `<div class="ritem ${st}"><span class="ic">${{ ok: '✔', bad: '✘', part: '◐', tip: 'i' }[st]}</span><span>${esc(text)}</span></div>`;
+  const item = (st, text) => `<div class="ritem ${st}"><span class="ic">${ic({ ok: 'check', bad: 'x', part: 'half', tip: 'info' }[st])}</span><span>${esc(text)}</span></div>`;
   let h = '';
   if (!o) h = `<div class="aiBox">${esc(raw).replace(/\n/g, '<br>')}</div>`;
   else {
     const p = clamp(Math.round(+o.punkte || 0), 0, 100), cls = p >= 90 ? 'good' : p >= 60 ? 'mid' : 'low';
-    h += `<div class="score ${cls}"><b>🤖 KI-Bewertung: ${p} von 100 Punkten</b><div class="bar"><i style="width:${p}%"></i></div>${esc(o.gesamturteil || '')}</div>`;
+    h += `<div class="score ${cls}"><b>${ic('ai')} KI-Bewertung: ${p} von 100 Punkten</b><div class="bar"><i style="width:${p}%"></i></div>${esc(o.gesamturteil || '')}</div>`;
     if (o.diagrammart_passt === false) h += item('bad', 'Die gewählte Diagrammart passt laut KI nicht zur Aufgabe.');
     const arr = v => Array.isArray(v) ? v.filter(Boolean) : [];
     if (arr(o.fehler).length) h += `<div class="rsec">Fehlt oder falsch</div>` + arr(o.fehler).map(x => item('bad', x)).join('');
@@ -3797,15 +3837,14 @@ function renderTabs() {
   const sv = solved();
   const cnt = tab => tasksForTab(tab).filter(t => sv[solvedKey(tab, t.id)]).length + '/' + tasksForTab(tab).length;
   $('#typeTabs').innerHTML = TYPE_ORDER.map(t => `<button data-tab="${t}" class="${App.tab === t ? 'on' : ''}" title="${esc(TYPES[t].name)}">${esc(TYPES[t].tab)}<small>${cnt(t)}</small></button>`).join('') +
-    `<button data-tab="mixed" class="${App.tab === 'mixed' ? 'on' : ''}" title="Du entscheidest selbst, welche Diagrammart passt">🔀 Gemischt<small>${cnt('mixed')}</small></button>` +
-    `<button data-tab="custom" class="${App.tab === 'custom' ? 'on' : ''}" title="Eigene Aufgaben einfügen, z. B. aus alten IHK-Prüfungen">📝 Eigene<small>${Custom.list().length}</small></button>`;
+    `<button data-tab="mixed" class="${App.tab === 'mixed' ? 'on' : ''}" title="Du entscheidest selbst, welche Diagrammart passt">${ic('shuffle')} Gemischt<small>${cnt('mixed')}</small></button>` +
+    `<button data-tab="custom" class="${App.tab === 'custom' ? 'on' : ''}" title="Eigene Aufgaben einfügen, z. B. aus alten IHK-Prüfungen">${ic('note')} Eigene<small>${Custom.list().length}</small></button>`;
 }
 function renderTaskSelect() {
   const sv = solved(), list = tasksForTab(App.tab);
   $('#taskSelect').innerHTML = list.map((t, i) => {
-    const stars = '★'.repeat(t.level) + '☆'.repeat(3 - t.level);
     const name = t.placeholder ? t.title : App.tab === 'mixed' ? `Aufgabe ${i + 1}: ${t.title}` : `${i + 1}. ${t.title}`;
-    return `<option value="${t.id}"${t === App.task ? ' selected' : ''}>${stars}  ${esc(name)}${sv[solvedKey(App.tab, t.id)] ? '  ✔' : ''}</option>`;
+    return `<option value="${t.id}"${t === App.task ? ' selected' : ''}>${esc(name)} (${LEVEL_NAME[t.level]})${sv[solvedKey(App.tab, t.id)] ? ' – gelöst' : ''}</option>`;
   }).join('');
 }
 function renderTaskCard() {
@@ -3813,8 +3852,8 @@ function renderTaskCard() {
   $('#customBar').hidden = App.tab !== 'custom';
   if (App.tab === 'custom') {
     ['cEdit', 'cSol', 'cTake', 'cDel'].forEach(id => $('#' + id).disabled = !!t.placeholder);
-    $('#cSolState').textContent = t.placeholder ? '' : (t.solution && t.solution.nodes.length ? '✔ Musterlösung vorhanden' : '✘ noch keine Musterlösung');
-    $('#cSol').textContent = App.editSol ? '✔ Musterlösung fertig' : '✏ Musterlösung zeichnen';
+    $('#cSolState').innerHTML = t.placeholder ? '' : (t.solution && t.solution.nodes.length ? ic('check') + ' Musterlösung vorhanden' : ic('x') + ' noch keine Musterlösung');
+    $('#cSol').innerHTML = App.editSol ? ic('check') + ' Musterlösung fertig' : ic('pencil') + ' Musterlösung zeichnen';
   }
   $('#taskBadges').innerHTML = t.placeholder ? '' : `<span class="badge lv${t.level}">${LEVEL_NAME[t.level]}</span> ` +
     `<span class="badge">${mixed && !App.editSol ? (App.diagType ? 'gewählt: ' + esc(TYPES[App.diagType].name) : 'Diagrammart: ?') : esc(TYPES[t.type].name)}</span>` +
@@ -3828,8 +3867,8 @@ function renderTaskCard() {
     TYPE_ORDER.map(k => `<button class="btn small${App.diagType === k ? ' on' : ''}" data-mix="${k}">${esc(TYPES[k].name)}</button>`).join('') + '</div>';
   if (App.diagType) {
     h += App.diagType === t.type
-      ? `<div class="mixFb ok">✔ Richtig! ${esc(TYPES[t.type].why)}</div>`
-      : `<div class="mixFb bad">✘ Das passt eher nicht. ${esc(TYPES[App.diagType].what)} Passt das zu dieser Aufgabe? Lies die Aufgabe noch einmal genau und wähle neu.</div>`;
+      ? `<div class="mixFb ok">${ic('check')} Richtig! ${esc(TYPES[t.type].why)}</div>`
+      : `<div class="mixFb bad">${ic('x')} Das passt eher nicht. ${esc(TYPES[App.diagType].what)} Passt das zu dieser Aufgabe? Lies die Aufgabe noch einmal genau und wähle neu.</div>`;
   }
   mc.innerHTML = h;
 }
@@ -3842,16 +3881,16 @@ function hintList() {
 function renderHints() {
   const list = hintList(), n = Math.min(App.hintIdx, list.length);
   $('#hintBox').innerHTML = list.slice(0, n).map((h, i) => `<div class="hint"><b>Hinweis ${i + 1}:</b> ${esc(h)}</div>`).join('');
-  $('#btnHint').textContent = `💡 Hinweis (${n}/${list.length})`;
+  $('#btnHint').innerHTML = `${ic('bulb')} Hinweis (${n}/${list.length})`;
 }
 function updateBlock() {
   const b = $('#block');
-  if (App.task && App.task.placeholder) { b.hidden = false; b.innerHTML = 'Du hast noch keine eigene Aufgabe.<br><br><button class="btn primary" onclick="openTaskDialog()">＋ Neue Aufgabe anlegen</button>'; }
+  if (App.task && App.task.placeholder) { b.hidden = false; b.innerHTML = 'Du hast noch keine eigene Aufgabe.<br><br><button class="btn primary" onclick="openTaskDialog()">' + ic('plus') + ' Neue Aufgabe anlegen</button>'; }
   else if (!App.diagType) { b.hidden = false; b.innerHTML = 'Wähle oben zuerst aus, welche <b>Diagrammart</b> zu dieser Aufgabe passt.<br>Danach bekommst du die passenden Werkzeuge.'; }
   else b.hidden = true;
   const sb = $('#solBanner');
   sb.hidden = !App.editSol;
-  if (App.editSol) sb.innerHTML = `✏ Du zeichnest gerade die MUSTERLÖSUNG für ${esc(q(App.task.title))}. Sie wird automatisch gespeichert. <span style="flex:1"></span><button class="btn small" onclick="exitSolEdit()">✔ Fertig – zurück zu meiner Übung</button>`;
+  if (App.editSol) sb.innerHTML = `${ic('pencil')} Du zeichnest gerade die MUSTERLÖSUNG für ${esc(q(App.task.title))}. Sie wird automatisch gespeichert. <span style="flex:1"></span><button class="btn small" onclick="exitSolEdit()">${ic('check')} Fertig – zurück zu meiner Übung</button>`;
   $('#btnCheck').disabled = $('#btnSolution').disabled = $('#btnAI').disabled = $('#btnHint').disabled = !!App.editSol || !!(App.task && App.task.placeholder);
 }
 function renderAll() {
@@ -3894,8 +3933,8 @@ function runCheck() {
   let R;
   if (t.custom && !(t.solution && t.solution.nodes.length)) {
     showInfo('Noch keine Musterlösung', `<p>Für diese eigene Aufgabe hast du noch keine Musterlösung gezeichnet. Ohne Musterlösung weiß das Programm nicht, was richtig ist.</p>
-      <p><b>Möglichkeit 1:</b> Klicke oben auf <b>„✏ Musterlösung zeichnen“</b> und zeichne die Lösung einmal ab (z. B. aus den IHK-Lösungshinweisen). Danach kannst du die Aufgabe beliebig oft üben und kontrollieren lassen.</p>
-      <p><b>Möglichkeit 2:</b> Nutze <b>„🤖 Mit KI prüfen“</b> – die KI bewertet deine Zeichnung auch ohne Musterlösung (lokal mit Ollama oder über einen KI-Dienst – Einrichtung unter „⚙ KI“).</p>`);
+      <p><b>Möglichkeit 1:</b> Klicke oben auf <b>„Musterlösung zeichnen“</b> und zeichne die Lösung einmal ab (z. B. aus den IHK-Lösungshinweisen). Danach kannst du die Aufgabe beliebig oft üben und kontrollieren lassen.</p>
+      <p><b>Möglichkeit 2:</b> Nutze <b>„Mit KI prüfen“</b> – die KI bewertet deine Zeichnung auch ohne Musterlösung (lokal mit Ollama oder über einen KI-Dienst – Einrichtung unter „KI“).</p>`);
     return;
   }
   if (isChoose() && App.diagType !== t.type) {
@@ -3913,9 +3952,9 @@ function showResult(R) {
   const max = R.items.length, sc = R.items.reduce((a, i) => a + (i.st === 'ok' ? 1 : i.st === 'part' ? 0.5 : 0), 0);
   const all = max > 0 && sc === max && !R.wrong.length, pct = max ? Math.round(sc / max * 100) : 0;
   const cls = all ? 'good' : pct >= 60 ? 'mid' : 'low';
-  const msg = all ? '🎉 Sehr gut! Deine Zeichnung erfüllt alle hinterlegten Prüfregeln.' :
+  const msg = all ? 'Sehr gut! Deine Zeichnung erfüllt alle hinterlegten Prüfregeln.' :
     pct >= 60 ? 'Schon gut! Schau dir die Punkte unter „Fehlt oder falsch“ an.' : 'Da fehlt noch einiges. Nutze die Hinweise oder vergleiche mit der Musterlösung.';
-  const item = (st, text, ids) => `<div class="ritem ${st}" data-ids="${esc((ids || []).join(','))}"><span class="ic">${{ ok: '✔', bad: '✘', part: '◐', tip: 'i' }[st]}</span><span>${esc(text)}</span></div>`;
+  const item = (st, text, ids) => `<div class="ritem ${st}" data-ids="${esc((ids || []).join(','))}"><span class="ic">${ic({ ok: 'check', bad: 'x', part: 'half', tip: 'info' }[st])}</span><span>${esc(text)}</span></div>`;
   let h = `<div class="score ${cls}"><b>${fmt(sc)} von ${max} Prüfpunkten erfüllt</b>${R.wrong.length ? ` · <b>${R.wrong.length}</b> falsche/zusätzliche Verbindung(en)` : ''}<div class="bar"><i style="width:${pct}%"></i></div>${msg}</div>`;
   const probs = R.items.filter(i => i.st !== 'ok');
   if (probs.length || R.wrong.length) {
@@ -3950,7 +3989,7 @@ function clearFlash() { svg.querySelectorAll('.flash').forEach(el => el.classLis
 /* ---------- Musterlösung ---------- */
 function openSolution() {
   const t = App.task;
-  if (t.custom && !(t.solution && t.solution.nodes.length)) { toast('Für diese Aufgabe gibt es noch keine Musterlösung. Zeichne sie mit „✏ Musterlösung zeichnen“.'); return; }
+  if (t.custom && !(t.solution && t.solution.nodes.length)) { toast('Für diese Aufgabe gibt es noch keine Musterlösung. Zeichne sie mit „Musterlösung zeichnen“.'); return; }
   const S = t.custom ? t.solution : buildSolution(t), b = bounds(S), ss = $('#solSvg');
   const L = diagramLayers(S);
   const order = t.type === 'sequence' ? L.back + L.nodes + L.edges : L.back + L.edges + L.nodes;
@@ -3961,7 +4000,7 @@ function openSolution() {
   $('#spTitle').textContent = TYPES[t.type].name + ' – ' + t.title;
   $('#spExplain').innerHTML = `${t.explain ? '<b>Erklärung:</b> ' + esc(t.explain) : t.custom ? '<b>Deine eigene Musterlösung.</b>' : ''}${t.alts ? `<br><b>Ebenfalls richtig (wird erkannt):</b> ${esc(t.alts)}` : ''}<br><span style="color:var(--muted)">Deine eigene Zeichnung links bleibt unverändert erhalten.</span>`;
   $('#solPane').hidden = false; App.solOpen = true;
-  $('#btnSolution').textContent = '✕ Lösung schließen';
+  $('#btnSolution').innerHTML = ic('x') + ' Lösung schließen';
   hideEditor(true); render();
 }
 function applySolZoom() {
@@ -3971,7 +4010,7 @@ function applySolZoom() {
 }
 $('#spZoomIn').onclick = () => { App.solZoom = Math.min(4, (App.solZoom || 1) * 1.25); applySolZoom(); };
 $('#spZoomOut').onclick = () => { App.solZoom = Math.max(0.4, (App.solZoom || 1) / 1.25); applySolZoom(); };
-function closeSolution() { $('#solPane').hidden = true; App.solOpen = false; $('#btnSolution').textContent = '👁 Lösung anzeigen'; }
+function closeSolution() { $('#solPane').hidden = true; App.solOpen = false; $('#btnSolution').innerHTML = ic('eye') + ' Lösung anzeigen'; }
 
 /* ---------- Anleitung ---------- */
 function openHelp() {
@@ -3982,34 +4021,34 @@ function openHelp() {
   $('#mBody').innerHTML = `
   <h3>So arbeitest du mit dem Programm</h3>
   <ol>
-    <li><b>Diagrammart wählen:</b> oben über die Reiter. Unter „🔀 Gemischt“ entscheidest du selbst, welche Art passt.</li>
+    <li><b>Diagrammart wählen:</b> oben über die Reiter. Unter „Gemischt“ entscheidest du selbst, welche Art passt.</li>
     <li><b>Aufgabe lesen:</b> Wähle mit der Liste (oder ◀ ▶) eine Aufgabe. Überlege zuerst selbst, welche Elemente du brauchst.</li>
     <li><b>Elemente einfügen:</b> Ziehe ein Element aus der linken Leiste auf die Zeichenfläche – oder klicke es einfach an.</li>
     <li><b>Text ändern:</b> Doppelklick auf das Element (bei Klassen direkt in den Bereich Name, Attribute oder Methoden). Oder rechts unter „Eigenschaften“. <span class="kbd">Eingabetaste</span> = fertig, <span class="kbd">Umschalt</span>+<span class="kbd">Eingabetaste</span> = neue Zeile, <span class="kbd">Esc</span> = abbrechen.</li>
     <li><b>Verschieben und Größe:</b> Element mit der Maus ziehen. An den blauen Ecken die Größe ändern, an den Seitenmitten nur die Breite oder nur die Höhe.</li>
     <li><b>Verbinden:</b> Links eine Verbindungsart anklicken → mit gedrückter Maustaste vom Start-Element zum Ziel-Element ziehen (oder beide nacheinander anklicken). Du kannst das Werkzeug auch direkt aus der Leiste auf das Start-Element ziehen. Bei Aggregation und Komposition ziehst du <b>vom Teil zum Ganzen</b>, die Raute landet am Ganzen. Der Modus bleibt aktiv, bis du <span class="kbd">Esc</span> drückst. <i>Oder schneller:</i> Element anklicken. An allen vier Seiten erscheinen runde Pfeile. Pfeil bis zum Ziel <b>ziehen</b> = Verbindung (an einem blauen Punkt am Ziel loslassen = genau dort andocken). Pfeil nur <b>anklicken</b> = neues Element in diese Richtung, schon verbunden. Im Sequenzdiagramm gibt es stattdessen das blaue <b>⊕</b>.</li>
-    <li><b>Pfeile bearbeiten:</b> Pfeil anklicken. Über dem Pfeil erscheint eine kleine Leiste: Art, ⇄ Richtung umkehren, ⌐ rechtwinklig, A Beschriftung, ✕ Löschen. Pfeil ziehen = Knick einfügen (rastet waagerecht/senkrecht ein). Doppelklick auf einen Knickpunkt = Knick entfernen. Runden Endpunkt auf ein anderes Element ziehen = umhängen, an eine Stelle am Rand ziehen = dort andocken, Doppelklick darauf = wieder automatisch. Beschriftungen und Multiplizitäten kannst du anfassen und verschieben. Verbundene Pfeile wandern mit, wenn du ein Element bewegst.</li>
+    <li><b>Pfeile bearbeiten:</b> Pfeil anklicken. Über dem Pfeil erscheint eine kleine Leiste: Art, Richtung umkehren, ⌐ rechtwinklig, A Beschriftung, Löschen. Pfeil ziehen = Knick einfügen (rastet waagerecht/senkrecht ein). Doppelklick auf einen Knickpunkt = Knick entfernen. Runden Endpunkt auf ein anderes Element ziehen = umhängen, an eine Stelle am Rand ziehen = dort andocken, Doppelklick darauf = wieder automatisch. Beschriftungen und Multiplizitäten kannst du anfassen und verschieben. Verbundene Pfeile wandern mit, wenn du ein Element bewegst.</li>
     <li><b>Sequenzdiagramm:</b> Nachrichten am blauen Quadrat nach oben/unten ziehen oder rechts „▲ früher / ▼ später“ benutzen.</li>
-    <li><b>Löschen:</b> <span class="kbd">Entf</span> oder „✕ Löschen“. <b>Rückgängig:</b> <span class="kbd">Strg</span>+<span class="kbd">Z</span>, wiederholen: <span class="kbd">Strg</span>+<span class="kbd">Y</span>.</li>
-    <li><b>Ansicht:</b> Freie Fläche ziehen = verschieben. <span class="kbd">Strg</span> + Mausrad = vergrößern/verkleinern. „⤢ Alles“ zeigt die ganze Zeichnung. Mit „🌙 Dunkel“ oben rechts wechselst du zum dunklen Aussehen, mit „☀ Hell“ wieder zurück. <b>Seitenleisten:</b> Den schmalen Rand mit ⋮ neben einer Leiste ziehen = breiter/schmaler, Doppelklick darauf = Standardbreite. Das Leisten-Symbol oben in jeder Leiste klappt sie zu und wieder auf.</li>
-    <li><b>💡 Hinweis</b> zeigt Schritt für Schritt einen Tipp, ohne die ganze Lösung zu verraten. <b>✔ Lösung prüfen</b> prüft deine Zeichnung. <b>👁 Lösung anzeigen</b> öffnet die Musterlösung neben deiner Zeichnung.</li>
+    <li><b>Löschen:</b> <span class="kbd">Entf</span> oder „Löschen“. <b>Rückgängig:</b> <span class="kbd">Strg</span>+<span class="kbd">Z</span>, wiederholen: <span class="kbd">Strg</span>+<span class="kbd">Y</span>.</li>
+    <li><b>Ansicht:</b> Freie Fläche ziehen = verschieben. <span class="kbd">Strg</span> + Mausrad = vergrößern/verkleinern. „Alles“ zeigt die ganze Zeichnung. Mit „Dunkel“ oben rechts wechselst du zum dunklen Aussehen, mit „Hell“ wieder zurück. <b>Seitenleisten:</b> Den schmalen Rand mit ⋮ neben einer Leiste ziehen = breiter/schmaler, Doppelklick darauf = Standardbreite. Das Leisten-Symbol oben in jeder Leiste klappt sie zu und wieder auf.</li>
+    <li><b>Hinweis</b> zeigt Schritt für Schritt einen Tipp, ohne die ganze Lösung zu verraten. <b>Lösung prüfen</b> prüft deine Zeichnung. <b>Lösung anzeigen</b> öffnet die Musterlösung neben deiner Zeichnung.</li>
   </ol>
-  <p>Deine Zeichnungen werden <b>automatisch gespeichert</b> (auf diesem PC). Gelöste Aufgaben bekommen ein ✔.</p>
-  <h3>Eigene Aufgaben (Reiter „📝 Eigene“)</h3>
+  <p>Deine Zeichnungen werden <b>automatisch gespeichert</b> (auf diesem PC). Gelöste Aufgaben werden in der Liste als „gelöst“ markiert.</p>
+  <h3>Eigene Aufgaben (Reiter „Eigene“)</h3>
   <ol>
-    <li>„＋ Neue Aufgabe“: Titel eingeben, Diagrammart wählen und den Aufgabentext einfügen – z. B. aus einer alten IHK-Prüfung (im PDF markieren, <span class="kbd">Strg</span>+<span class="kbd">C</span>, im Programm <span class="kbd">Strg</span>+<span class="kbd">V</span>).</li>
-    <li>„✏ Musterlösung zeichnen“: Zeichne die Lösung einmal ab (z. B. nach den Lösungshinweisen). Beschrifte die Elemente mit den Wörtern aus der Aufgabe. Mit „✔ Fertig“ geht es zurück zu deiner Übung.</li>
-    <li>Danach übst du die Aufgabe wie jede andere. „✔ Lösung prüfen“ vergleicht mit deiner Musterlösung. Ohne Musterlösung hilft die „🤖 Mit KI prüfen“.</li>
-    <li>„⇩ Aufgaben exportieren“ speichert alle eigenen Aufgaben in eine Datei – zum Weitergeben an Mitschüler oder für einen anderen PC.</li>
+    <li>„Neue Aufgabe“: Titel eingeben, Diagrammart wählen und den Aufgabentext einfügen – z. B. aus einer alten IHK-Prüfung (im PDF markieren, <span class="kbd">Strg</span>+<span class="kbd">C</span>, im Programm <span class="kbd">Strg</span>+<span class="kbd">V</span>).</li>
+    <li>„Musterlösung zeichnen“: Zeichne die Lösung einmal ab (z. B. nach den Lösungshinweisen). Beschrifte die Elemente mit den Wörtern aus der Aufgabe. Mit „Fertig“ geht es zurück zu deiner Übung.</li>
+    <li>Danach übst du die Aufgabe wie jede andere. „Lösung prüfen“ vergleicht mit deiner Musterlösung. Ohne Musterlösung hilft „Mit KI prüfen“.</li>
+    <li>„Aufgaben exportieren“ speichert alle eigenen Aufgaben in eine Datei – zum Weitergeben an Mitschüler oder für einen anderen PC.</li>
   </ol>
-  <h3>Speichern und Öffnen (Knopf „💾 Speichern / Öffnen“ oben)</h3>
+  <h3>Speichern und Öffnen (Knopf „Datei“ oben)</h3>
   <ul>
     <li><b>Zeichnung als Bild (PNG):</b> z. B. für deine Lernzettel oder zum Ausdrucken.</li>
     <li><b>Zeichnung als Datei:</b> kann später mit „Datei öffnen“ wieder geladen und weiterbearbeitet werden.</li>
     <li><b>Komplette Sicherung:</b> alle Zeichnungen, eigenen Aufgaben und dein Fortschritt in einer Datei. Auf einem anderen PC mit „Datei öffnen“ laden.</li>
   </ul>
   <h3>Mit KI prüfen (freiwillig)</h3>
-  <p>„🤖 Mit KI prüfen“ lässt deine Zeichnung zusätzlich von einer KI bewerten – auch wenn deine Lösung anders aussieht als die Musterlösung. Unter „⚙ KI“ wählst du: <b>lokal auf deinem PC</b> mit Ollama (kostenlos, ohne Konto), <b>einen anderen KI-Dienst</b> mit Zugangsschlüssel oder Benutzername und Passwort, oder <b>Claude</b> (kostenpflichtig). Ohne KI funktioniert alles andere wie gewohnt. KI-Rückmeldungen können Fehler enthalten.</p>
+  <p>„Mit KI prüfen“ lässt deine Zeichnung zusätzlich von einer KI bewerten – auch wenn deine Lösung anders aussieht als die Musterlösung. Unter „KI“ wählst du: <b>lokal auf deinem PC</b> mit Ollama (kostenlos, ohne Konto), <b>einen anderen KI-Dienst</b> mit Zugangsschlüssel oder Benutzername und Passwort, oder <b>Claude</b> (kostenpflichtig). Ohne KI funktioniert alles andere wie gewohnt. KI-Rückmeldungen können Fehler enthalten.</p>
   <h3>Spickzettel: ${esc(T.name)}</h3>
   <table>${rows}</table>
   <h3>So prüft das Programm</h3>
@@ -4055,7 +4094,7 @@ $('#btnHelp').onclick = openHelp;
 function setTheme(t) {
   if (t === 'dunkel') document.documentElement.dataset.theme = 'dunkel';
   else delete document.documentElement.dataset.theme;
-  $('#btnTheme').textContent = t === 'dunkel' ? '☀ Hell' : '🌙 Dunkel';
+  $('#btnTheme').innerHTML = t === 'dunkel' ? ic('sun') + ' Hell' : ic('moon') + ' Dunkel';
   LS.set('theme', t);
 }
 $('#btnTheme').onclick = () => setTheme(document.documentElement.dataset.theme === 'dunkel' ? 'hell' : 'dunkel');

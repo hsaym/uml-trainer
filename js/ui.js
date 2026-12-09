@@ -9,15 +9,14 @@ function renderTabs() {
   const sv = solved();
   const cnt = tab => tasksForTab(tab).filter(t => sv[solvedKey(tab, t.id)]).length + '/' + tasksForTab(tab).length;
   $('#typeTabs').innerHTML = TYPE_ORDER.map(t => `<button data-tab="${t}" class="${App.tab === t ? 'on' : ''}" title="${esc(TYPES[t].name)}">${esc(TYPES[t].tab)}<small>${cnt(t)}</small></button>`).join('') +
-    `<button data-tab="mixed" class="${App.tab === 'mixed' ? 'on' : ''}" title="Du entscheidest selbst, welche Diagrammart passt">🔀 Gemischt<small>${cnt('mixed')}</small></button>` +
-    `<button data-tab="custom" class="${App.tab === 'custom' ? 'on' : ''}" title="Eigene Aufgaben einfügen, z. B. aus alten IHK-Prüfungen">📝 Eigene<small>${Custom.list().length}</small></button>`;
+    `<button data-tab="mixed" class="${App.tab === 'mixed' ? 'on' : ''}" title="Du entscheidest selbst, welche Diagrammart passt">${ic('shuffle')} Gemischt<small>${cnt('mixed')}</small></button>` +
+    `<button data-tab="custom" class="${App.tab === 'custom' ? 'on' : ''}" title="Eigene Aufgaben einfügen, z. B. aus alten IHK-Prüfungen">${ic('note')} Eigene<small>${Custom.list().length}</small></button>`;
 }
 function renderTaskSelect() {
   const sv = solved(), list = tasksForTab(App.tab);
   $('#taskSelect').innerHTML = list.map((t, i) => {
-    const stars = '★'.repeat(t.level) + '☆'.repeat(3 - t.level);
     const name = t.placeholder ? t.title : App.tab === 'mixed' ? `Aufgabe ${i + 1}: ${t.title}` : `${i + 1}. ${t.title}`;
-    return `<option value="${t.id}"${t === App.task ? ' selected' : ''}>${stars}  ${esc(name)}${sv[solvedKey(App.tab, t.id)] ? '  ✔' : ''}</option>`;
+    return `<option value="${t.id}"${t === App.task ? ' selected' : ''}>${esc(name)} (${LEVEL_NAME[t.level]})${sv[solvedKey(App.tab, t.id)] ? ' – gelöst' : ''}</option>`;
   }).join('');
 }
 function renderTaskCard() {
@@ -25,8 +24,8 @@ function renderTaskCard() {
   $('#customBar').hidden = App.tab !== 'custom';
   if (App.tab === 'custom') {
     ['cEdit', 'cSol', 'cTake', 'cDel'].forEach(id => $('#' + id).disabled = !!t.placeholder);
-    $('#cSolState').textContent = t.placeholder ? '' : (t.solution && t.solution.nodes.length ? '✔ Musterlösung vorhanden' : '✘ noch keine Musterlösung');
-    $('#cSol').textContent = App.editSol ? '✔ Musterlösung fertig' : '✏ Musterlösung zeichnen';
+    $('#cSolState').innerHTML = t.placeholder ? '' : (t.solution && t.solution.nodes.length ? ic('check') + ' Musterlösung vorhanden' : ic('x') + ' noch keine Musterlösung');
+    $('#cSol').innerHTML = App.editSol ? ic('check') + ' Musterlösung fertig' : ic('pencil') + ' Musterlösung zeichnen';
   }
   $('#taskBadges').innerHTML = t.placeholder ? '' : `<span class="badge lv${t.level}">${LEVEL_NAME[t.level]}</span> ` +
     `<span class="badge">${mixed && !App.editSol ? (App.diagType ? 'gewählt: ' + esc(TYPES[App.diagType].name) : 'Diagrammart: ?') : esc(TYPES[t.type].name)}</span>` +
@@ -40,8 +39,8 @@ function renderTaskCard() {
     TYPE_ORDER.map(k => `<button class="btn small${App.diagType === k ? ' on' : ''}" data-mix="${k}">${esc(TYPES[k].name)}</button>`).join('') + '</div>';
   if (App.diagType) {
     h += App.diagType === t.type
-      ? `<div class="mixFb ok">✔ Richtig! ${esc(TYPES[t.type].why)}</div>`
-      : `<div class="mixFb bad">✘ Das passt eher nicht. ${esc(TYPES[App.diagType].what)} Passt das zu dieser Aufgabe? Lies die Aufgabe noch einmal genau und wähle neu.</div>`;
+      ? `<div class="mixFb ok">${ic('check')} Richtig! ${esc(TYPES[t.type].why)}</div>`
+      : `<div class="mixFb bad">${ic('x')} Das passt eher nicht. ${esc(TYPES[App.diagType].what)} Passt das zu dieser Aufgabe? Lies die Aufgabe noch einmal genau und wähle neu.</div>`;
   }
   mc.innerHTML = h;
 }
@@ -54,16 +53,16 @@ function hintList() {
 function renderHints() {
   const list = hintList(), n = Math.min(App.hintIdx, list.length);
   $('#hintBox').innerHTML = list.slice(0, n).map((h, i) => `<div class="hint"><b>Hinweis ${i + 1}:</b> ${esc(h)}</div>`).join('');
-  $('#btnHint').textContent = `💡 Hinweis (${n}/${list.length})`;
+  $('#btnHint').innerHTML = `${ic('bulb')} Hinweis (${n}/${list.length})`;
 }
 function updateBlock() {
   const b = $('#block');
-  if (App.task && App.task.placeholder) { b.hidden = false; b.innerHTML = 'Du hast noch keine eigene Aufgabe.<br><br><button class="btn primary" onclick="openTaskDialog()">＋ Neue Aufgabe anlegen</button>'; }
+  if (App.task && App.task.placeholder) { b.hidden = false; b.innerHTML = 'Du hast noch keine eigene Aufgabe.<br><br><button class="btn primary" onclick="openTaskDialog()">' + ic('plus') + ' Neue Aufgabe anlegen</button>'; }
   else if (!App.diagType) { b.hidden = false; b.innerHTML = 'Wähle oben zuerst aus, welche <b>Diagrammart</b> zu dieser Aufgabe passt.<br>Danach bekommst du die passenden Werkzeuge.'; }
   else b.hidden = true;
   const sb = $('#solBanner');
   sb.hidden = !App.editSol;
-  if (App.editSol) sb.innerHTML = `✏ Du zeichnest gerade die MUSTERLÖSUNG für ${esc(q(App.task.title))}. Sie wird automatisch gespeichert. <span style="flex:1"></span><button class="btn small" onclick="exitSolEdit()">✔ Fertig – zurück zu meiner Übung</button>`;
+  if (App.editSol) sb.innerHTML = `${ic('pencil')} Du zeichnest gerade die MUSTERLÖSUNG für ${esc(q(App.task.title))}. Sie wird automatisch gespeichert. <span style="flex:1"></span><button class="btn small" onclick="exitSolEdit()">${ic('check')} Fertig – zurück zu meiner Übung</button>`;
   $('#btnCheck').disabled = $('#btnSolution').disabled = $('#btnAI').disabled = $('#btnHint').disabled = !!App.editSol || !!(App.task && App.task.placeholder);
 }
 function renderAll() {
@@ -106,8 +105,8 @@ function runCheck() {
   let R;
   if (t.custom && !(t.solution && t.solution.nodes.length)) {
     showInfo('Noch keine Musterlösung', `<p>Für diese eigene Aufgabe hast du noch keine Musterlösung gezeichnet. Ohne Musterlösung weiß das Programm nicht, was richtig ist.</p>
-      <p><b>Möglichkeit 1:</b> Klicke oben auf <b>„✏ Musterlösung zeichnen“</b> und zeichne die Lösung einmal ab (z. B. aus den IHK-Lösungshinweisen). Danach kannst du die Aufgabe beliebig oft üben und kontrollieren lassen.</p>
-      <p><b>Möglichkeit 2:</b> Nutze <b>„🤖 Mit KI prüfen“</b> – die KI bewertet deine Zeichnung auch ohne Musterlösung (lokal mit Ollama oder über einen KI-Dienst – Einrichtung unter „⚙ KI“).</p>`);
+      <p><b>Möglichkeit 1:</b> Klicke oben auf <b>„Musterlösung zeichnen“</b> und zeichne die Lösung einmal ab (z. B. aus den IHK-Lösungshinweisen). Danach kannst du die Aufgabe beliebig oft üben und kontrollieren lassen.</p>
+      <p><b>Möglichkeit 2:</b> Nutze <b>„Mit KI prüfen“</b> – die KI bewertet deine Zeichnung auch ohne Musterlösung (lokal mit Ollama oder über einen KI-Dienst – Einrichtung unter „KI“).</p>`);
     return;
   }
   if (isChoose() && App.diagType !== t.type) {
@@ -125,9 +124,9 @@ function showResult(R) {
   const max = R.items.length, sc = R.items.reduce((a, i) => a + (i.st === 'ok' ? 1 : i.st === 'part' ? 0.5 : 0), 0);
   const all = max > 0 && sc === max && !R.wrong.length, pct = max ? Math.round(sc / max * 100) : 0;
   const cls = all ? 'good' : pct >= 60 ? 'mid' : 'low';
-  const msg = all ? '🎉 Sehr gut! Deine Zeichnung erfüllt alle hinterlegten Prüfregeln.' :
+  const msg = all ? 'Sehr gut! Deine Zeichnung erfüllt alle hinterlegten Prüfregeln.' :
     pct >= 60 ? 'Schon gut! Schau dir die Punkte unter „Fehlt oder falsch“ an.' : 'Da fehlt noch einiges. Nutze die Hinweise oder vergleiche mit der Musterlösung.';
-  const item = (st, text, ids) => `<div class="ritem ${st}" data-ids="${esc((ids || []).join(','))}"><span class="ic">${{ ok: '✔', bad: '✘', part: '◐', tip: 'i' }[st]}</span><span>${esc(text)}</span></div>`;
+  const item = (st, text, ids) => `<div class="ritem ${st}" data-ids="${esc((ids || []).join(','))}"><span class="ic">${ic({ ok: 'check', bad: 'x', part: 'half', tip: 'info' }[st])}</span><span>${esc(text)}</span></div>`;
   let h = `<div class="score ${cls}"><b>${fmt(sc)} von ${max} Prüfpunkten erfüllt</b>${R.wrong.length ? ` · <b>${R.wrong.length}</b> falsche/zusätzliche Verbindung(en)` : ''}<div class="bar"><i style="width:${pct}%"></i></div>${msg}</div>`;
   const probs = R.items.filter(i => i.st !== 'ok');
   if (probs.length || R.wrong.length) {
@@ -162,7 +161,7 @@ function clearFlash() { svg.querySelectorAll('.flash').forEach(el => el.classLis
 /* ---------- Musterlösung ---------- */
 function openSolution() {
   const t = App.task;
-  if (t.custom && !(t.solution && t.solution.nodes.length)) { toast('Für diese Aufgabe gibt es noch keine Musterlösung. Zeichne sie mit „✏ Musterlösung zeichnen“.'); return; }
+  if (t.custom && !(t.solution && t.solution.nodes.length)) { toast('Für diese Aufgabe gibt es noch keine Musterlösung. Zeichne sie mit „Musterlösung zeichnen“.'); return; }
   const S = t.custom ? t.solution : buildSolution(t), b = bounds(S), ss = $('#solSvg');
   const L = diagramLayers(S);
   const order = t.type === 'sequence' ? L.back + L.nodes + L.edges : L.back + L.edges + L.nodes;
@@ -173,7 +172,7 @@ function openSolution() {
   $('#spTitle').textContent = TYPES[t.type].name + ' – ' + t.title;
   $('#spExplain').innerHTML = `${t.explain ? '<b>Erklärung:</b> ' + esc(t.explain) : t.custom ? '<b>Deine eigene Musterlösung.</b>' : ''}${t.alts ? `<br><b>Ebenfalls richtig (wird erkannt):</b> ${esc(t.alts)}` : ''}<br><span style="color:var(--muted)">Deine eigene Zeichnung links bleibt unverändert erhalten.</span>`;
   $('#solPane').hidden = false; App.solOpen = true;
-  $('#btnSolution').textContent = '✕ Lösung schließen';
+  $('#btnSolution').innerHTML = ic('x') + ' Lösung schließen';
   hideEditor(true); render();
 }
 function applySolZoom() {
@@ -183,7 +182,7 @@ function applySolZoom() {
 }
 $('#spZoomIn').onclick = () => { App.solZoom = Math.min(4, (App.solZoom || 1) * 1.25); applySolZoom(); };
 $('#spZoomOut').onclick = () => { App.solZoom = Math.max(0.4, (App.solZoom || 1) / 1.25); applySolZoom(); };
-function closeSolution() { $('#solPane').hidden = true; App.solOpen = false; $('#btnSolution').textContent = '👁 Lösung anzeigen'; }
+function closeSolution() { $('#solPane').hidden = true; App.solOpen = false; $('#btnSolution').innerHTML = ic('eye') + ' Lösung anzeigen'; }
 
 /* ---------- Anleitung ---------- */
 function openHelp() {
@@ -194,34 +193,34 @@ function openHelp() {
   $('#mBody').innerHTML = `
   <h3>So arbeitest du mit dem Programm</h3>
   <ol>
-    <li><b>Diagrammart wählen:</b> oben über die Reiter. Unter „🔀 Gemischt“ entscheidest du selbst, welche Art passt.</li>
+    <li><b>Diagrammart wählen:</b> oben über die Reiter. Unter „Gemischt“ entscheidest du selbst, welche Art passt.</li>
     <li><b>Aufgabe lesen:</b> Wähle mit der Liste (oder ◀ ▶) eine Aufgabe. Überlege zuerst selbst, welche Elemente du brauchst.</li>
     <li><b>Elemente einfügen:</b> Ziehe ein Element aus der linken Leiste auf die Zeichenfläche – oder klicke es einfach an.</li>
     <li><b>Text ändern:</b> Doppelklick auf das Element (bei Klassen direkt in den Bereich Name, Attribute oder Methoden). Oder rechts unter „Eigenschaften“. <span class="kbd">Eingabetaste</span> = fertig, <span class="kbd">Umschalt</span>+<span class="kbd">Eingabetaste</span> = neue Zeile, <span class="kbd">Esc</span> = abbrechen.</li>
     <li><b>Verschieben und Größe:</b> Element mit der Maus ziehen. An den blauen Ecken die Größe ändern, an den Seitenmitten nur die Breite oder nur die Höhe.</li>
     <li><b>Verbinden:</b> Links eine Verbindungsart anklicken → mit gedrückter Maustaste vom Start-Element zum Ziel-Element ziehen (oder beide nacheinander anklicken). Du kannst das Werkzeug auch direkt aus der Leiste auf das Start-Element ziehen. Bei Aggregation und Komposition ziehst du <b>vom Teil zum Ganzen</b>, die Raute landet am Ganzen. Der Modus bleibt aktiv, bis du <span class="kbd">Esc</span> drückst. <i>Oder schneller:</i> Element anklicken. An allen vier Seiten erscheinen runde Pfeile. Pfeil bis zum Ziel <b>ziehen</b> = Verbindung (an einem blauen Punkt am Ziel loslassen = genau dort andocken). Pfeil nur <b>anklicken</b> = neues Element in diese Richtung, schon verbunden. Im Sequenzdiagramm gibt es stattdessen das blaue <b>⊕</b>.</li>
-    <li><b>Pfeile bearbeiten:</b> Pfeil anklicken. Über dem Pfeil erscheint eine kleine Leiste: Art, ⇄ Richtung umkehren, ⌐ rechtwinklig, A Beschriftung, ✕ Löschen. Pfeil ziehen = Knick einfügen (rastet waagerecht/senkrecht ein). Doppelklick auf einen Knickpunkt = Knick entfernen. Runden Endpunkt auf ein anderes Element ziehen = umhängen, an eine Stelle am Rand ziehen = dort andocken, Doppelklick darauf = wieder automatisch. Beschriftungen und Multiplizitäten kannst du anfassen und verschieben. Verbundene Pfeile wandern mit, wenn du ein Element bewegst.</li>
+    <li><b>Pfeile bearbeiten:</b> Pfeil anklicken. Über dem Pfeil erscheint eine kleine Leiste: Art, Richtung umkehren, ⌐ rechtwinklig, A Beschriftung, Löschen. Pfeil ziehen = Knick einfügen (rastet waagerecht/senkrecht ein). Doppelklick auf einen Knickpunkt = Knick entfernen. Runden Endpunkt auf ein anderes Element ziehen = umhängen, an eine Stelle am Rand ziehen = dort andocken, Doppelklick darauf = wieder automatisch. Beschriftungen und Multiplizitäten kannst du anfassen und verschieben. Verbundene Pfeile wandern mit, wenn du ein Element bewegst.</li>
     <li><b>Sequenzdiagramm:</b> Nachrichten am blauen Quadrat nach oben/unten ziehen oder rechts „▲ früher / ▼ später“ benutzen.</li>
-    <li><b>Löschen:</b> <span class="kbd">Entf</span> oder „✕ Löschen“. <b>Rückgängig:</b> <span class="kbd">Strg</span>+<span class="kbd">Z</span>, wiederholen: <span class="kbd">Strg</span>+<span class="kbd">Y</span>.</li>
-    <li><b>Ansicht:</b> Freie Fläche ziehen = verschieben. <span class="kbd">Strg</span> + Mausrad = vergrößern/verkleinern. „⤢ Alles“ zeigt die ganze Zeichnung. Mit „🌙 Dunkel“ oben rechts wechselst du zum dunklen Aussehen, mit „☀ Hell“ wieder zurück. <b>Seitenleisten:</b> Den schmalen Rand mit ⋮ neben einer Leiste ziehen = breiter/schmaler, Doppelklick darauf = Standardbreite. Das Leisten-Symbol oben in jeder Leiste klappt sie zu und wieder auf.</li>
-    <li><b>💡 Hinweis</b> zeigt Schritt für Schritt einen Tipp, ohne die ganze Lösung zu verraten. <b>✔ Lösung prüfen</b> prüft deine Zeichnung. <b>👁 Lösung anzeigen</b> öffnet die Musterlösung neben deiner Zeichnung.</li>
+    <li><b>Löschen:</b> <span class="kbd">Entf</span> oder „Löschen“. <b>Rückgängig:</b> <span class="kbd">Strg</span>+<span class="kbd">Z</span>, wiederholen: <span class="kbd">Strg</span>+<span class="kbd">Y</span>.</li>
+    <li><b>Ansicht:</b> Freie Fläche ziehen = verschieben. <span class="kbd">Strg</span> + Mausrad = vergrößern/verkleinern. „Alles“ zeigt die ganze Zeichnung. Mit „Dunkel“ oben rechts wechselst du zum dunklen Aussehen, mit „Hell“ wieder zurück. <b>Seitenleisten:</b> Den schmalen Rand mit ⋮ neben einer Leiste ziehen = breiter/schmaler, Doppelklick darauf = Standardbreite. Das Leisten-Symbol oben in jeder Leiste klappt sie zu und wieder auf.</li>
+    <li><b>Hinweis</b> zeigt Schritt für Schritt einen Tipp, ohne die ganze Lösung zu verraten. <b>Lösung prüfen</b> prüft deine Zeichnung. <b>Lösung anzeigen</b> öffnet die Musterlösung neben deiner Zeichnung.</li>
   </ol>
-  <p>Deine Zeichnungen werden <b>automatisch gespeichert</b> (auf diesem PC). Gelöste Aufgaben bekommen ein ✔.</p>
-  <h3>Eigene Aufgaben (Reiter „📝 Eigene“)</h3>
+  <p>Deine Zeichnungen werden <b>automatisch gespeichert</b> (auf diesem PC). Gelöste Aufgaben werden in der Liste als „gelöst“ markiert.</p>
+  <h3>Eigene Aufgaben (Reiter „Eigene“)</h3>
   <ol>
-    <li>„＋ Neue Aufgabe“: Titel eingeben, Diagrammart wählen und den Aufgabentext einfügen – z. B. aus einer alten IHK-Prüfung (im PDF markieren, <span class="kbd">Strg</span>+<span class="kbd">C</span>, im Programm <span class="kbd">Strg</span>+<span class="kbd">V</span>).</li>
-    <li>„✏ Musterlösung zeichnen“: Zeichne die Lösung einmal ab (z. B. nach den Lösungshinweisen). Beschrifte die Elemente mit den Wörtern aus der Aufgabe. Mit „✔ Fertig“ geht es zurück zu deiner Übung.</li>
-    <li>Danach übst du die Aufgabe wie jede andere. „✔ Lösung prüfen“ vergleicht mit deiner Musterlösung. Ohne Musterlösung hilft die „🤖 Mit KI prüfen“.</li>
-    <li>„⇩ Aufgaben exportieren“ speichert alle eigenen Aufgaben in eine Datei – zum Weitergeben an Mitschüler oder für einen anderen PC.</li>
+    <li>„Neue Aufgabe“: Titel eingeben, Diagrammart wählen und den Aufgabentext einfügen – z. B. aus einer alten IHK-Prüfung (im PDF markieren, <span class="kbd">Strg</span>+<span class="kbd">C</span>, im Programm <span class="kbd">Strg</span>+<span class="kbd">V</span>).</li>
+    <li>„Musterlösung zeichnen“: Zeichne die Lösung einmal ab (z. B. nach den Lösungshinweisen). Beschrifte die Elemente mit den Wörtern aus der Aufgabe. Mit „Fertig“ geht es zurück zu deiner Übung.</li>
+    <li>Danach übst du die Aufgabe wie jede andere. „Lösung prüfen“ vergleicht mit deiner Musterlösung. Ohne Musterlösung hilft „Mit KI prüfen“.</li>
+    <li>„Aufgaben exportieren“ speichert alle eigenen Aufgaben in eine Datei – zum Weitergeben an Mitschüler oder für einen anderen PC.</li>
   </ol>
-  <h3>Speichern und Öffnen (Knopf „💾 Speichern / Öffnen“ oben)</h3>
+  <h3>Speichern und Öffnen (Knopf „Datei“ oben)</h3>
   <ul>
     <li><b>Zeichnung als Bild (PNG):</b> z. B. für deine Lernzettel oder zum Ausdrucken.</li>
     <li><b>Zeichnung als Datei:</b> kann später mit „Datei öffnen“ wieder geladen und weiterbearbeitet werden.</li>
     <li><b>Komplette Sicherung:</b> alle Zeichnungen, eigenen Aufgaben und dein Fortschritt in einer Datei. Auf einem anderen PC mit „Datei öffnen“ laden.</li>
   </ul>
   <h3>Mit KI prüfen (freiwillig)</h3>
-  <p>„🤖 Mit KI prüfen“ lässt deine Zeichnung zusätzlich von einer KI bewerten – auch wenn deine Lösung anders aussieht als die Musterlösung. Unter „⚙ KI“ wählst du: <b>lokal auf deinem PC</b> mit Ollama (kostenlos, ohne Konto), <b>einen anderen KI-Dienst</b> mit Zugangsschlüssel oder Benutzername und Passwort, oder <b>Claude</b> (kostenpflichtig). Ohne KI funktioniert alles andere wie gewohnt. KI-Rückmeldungen können Fehler enthalten.</p>
+  <p>„Mit KI prüfen“ lässt deine Zeichnung zusätzlich von einer KI bewerten – auch wenn deine Lösung anders aussieht als die Musterlösung. Unter „KI“ wählst du: <b>lokal auf deinem PC</b> mit Ollama (kostenlos, ohne Konto), <b>einen anderen KI-Dienst</b> mit Zugangsschlüssel oder Benutzername und Passwort, oder <b>Claude</b> (kostenpflichtig). Ohne KI funktioniert alles andere wie gewohnt. KI-Rückmeldungen können Fehler enthalten.</p>
   <h3>Spickzettel: ${esc(T.name)}</h3>
   <table>${rows}</table>
   <h3>So prüft das Programm</h3>
@@ -267,7 +266,7 @@ $('#btnHelp').onclick = openHelp;
 function setTheme(t) {
   if (t === 'dunkel') document.documentElement.dataset.theme = 'dunkel';
   else delete document.documentElement.dataset.theme;
-  $('#btnTheme').textContent = t === 'dunkel' ? '☀ Hell' : '🌙 Dunkel';
+  $('#btnTheme').innerHTML = t === 'dunkel' ? ic('sun') + ' Hell' : ic('moon') + ' Dunkel';
   LS.set('theme', t);
 }
 $('#btnTheme').onclick = () => setTheme(document.documentElement.dataset.theme === 'dunkel' ? 'hell' : 'dunkel');

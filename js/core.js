@@ -4,6 +4,7 @@
    ===================================================================== */
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ic = name => `<i class="ico ico-${name}"></i>`;   // Symbol aus css/style.css
 const clone = o => JSON.parse(JSON.stringify(o));
 const q = s => '„' + (s && String(s).trim() ? String(s).trim() : '…') + '“';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

@@ -389,7 +389,7 @@ function checkClass(U, Sd) {
     const parts = [], miss = []; let total = 0, got = 0;
     const chk = (groups, labels, own, other, word) => groups.forEach((g, i) => {
       total++;
-      if (kwScore(own, g)) { got++; parts.push('✔ ' + labels[i]); }
+      if (kwScore(own, g)) { got++; parts.push(labels[i]); }
       else if (kwScore(other, g)) { got += 0.5; miss.push(`${labels[i]} steht im falschen Bereich (gehört zu den ${word})`); }
       else miss.push(`${word === 'Attributen' ? 'Attribut' : 'Methode'} ${q(labels[i])} fehlt`);
     });
@@ -397,7 +397,7 @@ function checkClass(U, Sd) {
     chk(s.meta.ok, s.meta.okl, u.ops || '', u.attrs || '', 'Methoden');
     if (total) {
       const st = got === total ? 'ok' : got > 0 ? 'part' : 'bad';
-      add(R, st, `Inhalt von ${nmU(uid)}: ` + (miss.length ? miss.join('; ') + (parts.length ? ' (richtig: ' + parts.map(p => p.slice(2)).join(', ') + ')' : '') : 'alle Attribute/Methoden vorhanden.'), [uid]);
+      add(R, st, `Inhalt von ${nmU(uid)}: ` + (miss.length ? miss.join('; ') + (parts.length ? ' (richtig: ' + parts.join(', ') + ')' : '') : 'alle Attribute/Methoden vorhanden.'), [uid]);
       if (st !== 'ok') mark(R, [uid], 'warn');
     }
     if (s.stereo && String(s.stereo).trim()) {

@@ -19,18 +19,18 @@
 <header>
   <div class="brand"><span class="logo"></span>UML-Trainer<small>für die IHK-Prüfung FIAE</small></div>
   <nav id="typeTabs"></nav>
-  <div class="menuWrap"><button id="btnFile" class="btn" title="Speichern und Öffnen">💾 Datei ▾</button>
+  <div class="menuWrap"><button id="btnFile" class="btn" title="Speichern und Öffnen"><i class="ico ico-save"></i> Datei ▾</button>
     <div id="fileMenu" class="menu" hidden>
-      <button data-act="png">🖼 Zeichnung als Bild speichern (PNG)</button>
-      <button data-act="drawing">📄 Zeichnung als Datei speichern</button>
-      <button data-act="open">📂 Datei öffnen (Zeichnung, Aufgaben oder Sicherung)</button>
+      <button data-act="png"><i class="ico ico-image"></i> Zeichnung als Bild speichern (PNG)</button>
+      <button data-act="drawing"><i class="ico ico-file"></i> Zeichnung als Datei speichern</button>
+      <button data-act="open"><i class="ico ico-folder"></i> Datei öffnen (Zeichnung, Aufgaben oder Sicherung)</button>
       <hr>
-      <button data-act="backup">🗄 Komplette Sicherung speichern</button>
+      <button data-act="backup"><i class="ico ico-archive"></i> Komplette Sicherung speichern</button>
       <small>Sicherung = alle Zeichnungen, eigenen Aufgaben und dein Fortschritt – zum Aufheben oder für einen anderen PC.</small>
     </div></div>
-  <button id="btnTheme" class="btn" title="Zwischen hellem und dunklem Aussehen wechseln">🌙 Dunkel</button>
-  <button id="btnSettings" class="btn" title="Einstellungen für die freiwillige KI-Prüfung: lokale KI, anderer KI-Dienst oder Claude">⚙ KI</button>
-  <button id="btnHelp" class="btn" title="Anleitung">❓ Hilfe</button>
+  <button id="btnTheme" class="btn" title="Zwischen hellem und dunklem Aussehen wechseln"><i class="ico ico-moon"></i> Dunkel</button>
+  <button id="btnSettings" class="btn" title="Einstellungen für die freiwillige KI-Prüfung: lokale KI, anderer KI-Dienst oder Claude"><i class="ico ico-gear"></i> KI</button>
+  <button id="btnHelp" class="btn" title="Anleitung"><i class="ico ico-help"></i> Hilfe</button>
 </header>
 
 <section id="taskBar">
@@ -40,23 +40,23 @@
     <button id="btnNext" class="btn small" title="Nächste Aufgabe">▶</button>
     <span id="taskBadges"></span>
     <span class="spacer"></span>
-    <button id="btnHint" class="btn">💡 Hinweis</button>
-    <button id="btnCheck" class="btn primary">✔ Lösung prüfen</button>
-    <button id="btnAI" class="btn" title="Freiwillig: Zeichnung von einer KI bewerten lassen – lokal auf deinem PC (Ollama) oder über einen KI-Dienst deiner Wahl">🤖 Mit KI prüfen</button>
-    <button id="btnSolution" class="btn">👁 Lösung anzeigen</button>
-    <button id="btnReset" class="btn ghost" title="Alle Elemente dieser Aufgabe löschen">🗑 Leeren</button>
+    <button id="btnHint" class="btn"><i class="ico ico-bulb"></i> Hinweis</button>
+    <button id="btnCheck" class="btn primary"><i class="ico ico-check"></i> Lösung prüfen</button>
+    <button id="btnAI" class="btn" title="Freiwillig: Zeichnung von einer KI bewerten lassen – lokal auf deinem PC (Ollama) oder über einen KI-Dienst deiner Wahl"><i class="ico ico-ai"></i> Mit KI prüfen</button>
+    <button id="btnSolution" class="btn"><i class="ico ico-eye"></i> Lösung anzeigen</button>
+    <button id="btnReset" class="btn ghost" title="Alle Elemente dieser Aufgabe löschen"><i class="ico ico-trash"></i> Leeren</button>
     <button id="btnCollapse" class="btn small ghost" title="Aufgabentext ein-/ausblenden">▲</button>
   </div>
   <div id="customBar" hidden>
     <b>Eigene Aufgaben:</b>
-    <button id="cNew" class="btn small primary">＋ Neue Aufgabe</button>
-    <button id="cEdit" class="btn small">✎ Bearbeiten</button>
-    <button id="cSol" class="btn small">✏ Musterlösung zeichnen</button>
-    <button id="cTake" class="btn small" title="Deine aktuelle Zeichnung wird als Musterlösung gespeichert">⇪ Meine Zeichnung als Lösung</button>
-    <button id="cDel" class="btn small">🗑 Löschen</button>
+    <button id="cNew" class="btn small primary"><i class="ico ico-plus"></i> Neue Aufgabe</button>
+    <button id="cEdit" class="btn small"><i class="ico ico-edit"></i> Bearbeiten</button>
+    <button id="cSol" class="btn small"><i class="ico ico-pencil"></i> Musterlösung zeichnen</button>
+    <button id="cTake" class="btn small" title="Deine aktuelle Zeichnung wird als Musterlösung gespeichert"><i class="ico ico-take"></i> Meine Zeichnung als Lösung</button>
+    <button id="cDel" class="btn small"><i class="ico ico-trash"></i> Löschen</button>
     <span class="spacer"></span>
-    <button id="cExport" class="btn small">⇩ Aufgaben exportieren</button>
-    <button id="cImport" class="btn small">⇧ Aufgaben importieren</button>
+    <button id="cExport" class="btn small"><i class="ico ico-download"></i> Aufgaben exportieren</button>
+    <button id="cImport" class="btn small"><i class="ico ico-upload"></i> Aufgaben importieren</button>
     <span id="cSolState" class="badge"></span>
   </div>
   <div id="taskBody">
@@ -74,17 +74,17 @@
   <div id="palResizer" class="resizer" title="Ziehen = Breite der Werkzeugleiste ändern · Doppelklick = Standardbreite"></div>
   <section id="work">
     <div id="toolbar">
-      <button id="btnSelectMode" class="btn small on" title="Auswählen und verschieben (Esc)">↖ Auswählen</button>
+      <button id="btnSelectMode" class="btn small on" title="Auswählen und verschieben (Esc)"><i class="ico ico-cursor"></i> Auswählen</button>
       <span class="sep"></span>
-      <button id="btnUndo" class="btn small" title="Rückgängig (Strg+Z)">↶ Rückgängig</button>
-      <button id="btnRedo" class="btn small" title="Wiederholen (Strg+Y)">↷</button>
+      <button id="btnUndo" class="btn small" title="Rückgängig (Strg+Z)"><i class="ico ico-undo"></i> Rückgängig</button>
+      <button id="btnRedo" class="btn small" title="Wiederholen (Strg+Y)"><i class="ico ico-redo"></i></button>
       <span class="sep"></span>
       <button id="btnZoomOut" class="btn small" title="Verkleinern">−</button>
       <span id="zoomLabel">100%</span>
       <button id="btnZoomIn" class="btn small" title="Vergrößern">+</button>
-      <button id="btnFit" class="btn small" title="Ganze Zeichnung zeigen">⤢ Alles</button>
+      <button id="btnFit" class="btn small" title="Ganze Zeichnung zeigen"><i class="ico ico-fit"></i> Alles</button>
       <span class="sep"></span>
-      <button id="btnDelete" class="btn small" title="Auswahl löschen (Entf)">✕ Löschen</button>
+      <button id="btnDelete" class="btn small" title="Auswahl löschen (Entf)"><i class="ico ico-x"></i> Löschen</button>
       <div id="status"></div>
     </div>
     <div id="solBanner" hidden></div>
@@ -101,7 +101,7 @@
         <div id="block" hidden></div>
       </div>
       <div id="solPane" hidden>
-        <div class="spHead"><b>Musterlösung</b><span id="spTitle"></span><button id="spZoomOut" class="btn small" title="Kleiner">−</button><button id="spZoomIn" class="btn small" title="Größer">+</button><button id="spClose" class="btn small">✕ Schließen</button></div>
+        <div class="spHead"><b>Musterlösung</b><span id="spTitle"></span><button id="spZoomOut" class="btn small" title="Kleiner">−</button><button id="spZoomIn" class="btn small" title="Größer">+</button><button id="spClose" class="btn small"><i class="ico ico-x"></i> Schließen</button></div>
         <div class="spBody"><svg id="solSvg" xmlns="http://www.w3.org/2000/svg"></svg></div>
         <div id="spExplain"></div>
       </div>
@@ -113,12 +113,12 @@
     <div id="props"></div>
   </aside>
   <div id="resultDrawer" hidden>
-    <div class="rdHead"><h3>Ergebnis der Kontrolle</h3><button id="rdAgain" class="btn small">↻ Erneut prüfen</button><button id="rdClose" class="btn small">✕</button></div>
+    <div class="rdHead"><h3>Ergebnis der Kontrolle</h3><button id="rdAgain" class="btn small"><i class="ico ico-refresh"></i> Erneut prüfen</button><button id="rdClose" class="btn small" title="Schließen"><i class="ico ico-x"></i></button></div>
     <div id="rdBody"></div>
   </div>
 </main>
 
-<div id="modal" hidden><div class="mbox"><div class="mhead"><h2 id="mTitle">Anleitung</h2><button id="mClose" class="btn">✕ Schließen</button></div><div class="mbody" id="mBody"></div></div></div>
+<div id="modal" hidden><div class="mbox"><div class="mhead"><h2 id="mTitle">Anleitung</h2><button id="mClose" class="btn"><i class="ico ico-x"></i> Schließen</button></div><div class="mbody" id="mBody"></div></div></div>
 <div id="toast"></div>
 <div id="ghost"></div>
 
