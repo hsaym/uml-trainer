@@ -5,3 +5,7 @@ windows-launcher/*.exe
 # Betriebssystem
 .DS_Store
 Thumbs.db
+# Lokale KI: große Programm- und Modelldateien nicht ins Git (nur Anleitung und Skripte)
+lokale-ki/*
+!lokale-ki/README.md
+!lokale-ki/*.cmd

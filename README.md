@@ -19,7 +19,7 @@ Läuft komplett im Browser, ohne Installation, ohne Server und auch offline.
 - **Hinweise** Schritt für Schritt, ohne die ganze Lösung zu verraten
 - **Eigene Aufgaben:** Aufgabentext einfügen (z. B. aus alten Prüfungen), Musterlösung einmal selbst zeichnen, danach beliebig oft üben und kontrollieren lassen
 - **Speichern:** Zeichnung als PNG-Bild oder Datei, komplette Sicherung, Aufgaben exportieren/importieren
-- **Freiwillige KI-Prüfung** („Mit KI prüfen“): lokal und kostenlos mit **Ollama** auf dem eigenen PC, mit **jedem anderen KI-Dienst** (OpenAI-Schnittstelle, Zugangsschlüssel oder Benutzername/Passwort, z. B. LM Studio) oder mit **Claude** (Anthropic)
+- **Freiwillige KI-Prüfung** („Mit KI prüfen“): standardmäßig **aus**. Wählbar sind **Lokal** (Ollama auf dem eigenen PC, Einrichtung in [`lokale-ki/README.md`](lokale-ki/README.md)) oder **Eigener Dienst** (OpenAI-kompatible Schnittstelle mit API-Schlüssel, Benutzername/Passwort oder E-Mail-Anmeldung). „Lösung prüfen“ funktioniert immer ohne KI.
 - **Hell oder dunkel:** Mit einem Knopf oben rechts umschaltbar, die Wahl wird gespeichert
 - **Seitenleisten anpassbar:** Werkzeugleiste und Infoleiste in der Breite ziehbar und per Symbol zuklappbar
 - **Pfeile wie in Zeichenprogrammen:** runde Pfeil-Knöpfe an allen vier Seiten (ziehen = verbinden, klicken = neues verbundenes Element), feste Andockpunkte, rechtwinklige Linien, verschiebbare Beschriftungen und eine kleine Leiste direkt am Pfeil
@@ -76,6 +76,7 @@ manifest.webmanifest    App-Manifest (PWA)
 tools/                  Bauskripte für die Einzeldatei (PowerShell und Python)
 dist/                   Fertige Einzeldatei
 windows-launcher/       Windows-Starter (C)
+lokale-ki/              Freiwillige lokale KI: Anleitung und Startskripte (Programm- und Modelldateien nicht im Git)
 ```
 
 ### Datenmodell

@@ -102,7 +102,8 @@ function buildSolution(t) {
 function newRes() { return { items: [], wrong: [], tips: [], marks: {} }; }
 const MRANK = { ok: 1, warn: 2, bad: 3 };
 function mark(R, ids, m) { for (const id of ids || []) if (!R.marks[id] || MRANK[m] > MRANK[R.marks[id]]) R.marks[id] = m; }
-function add(R, st, text, ids) { R.items.push({ st, text, ids: ids || [] }); }
+/* extra: { fehlt: true } = Element fehlt ganz · { folge: true } = Folgefehler, weil ein Element fehlt (wird zunächst ausgeblendet) */
+function add(R, st, text, ids, extra) { R.items.push(Object.assign({ st, text, ids: ids || [] }, extra)); }
 function tip(R, text, ids) { if (!R.tips.some(t => t.text === text)) R.tips.push({ text, ids: ids || [] }); }
 /* Ordnet Elemente der Musterlösung den Elementen der Zeichnung über Stichwörter zu */
 function assign(sNodes, uNodes, textOf, compat) {
@@ -187,7 +188,7 @@ function checkFlow(U, Sd, t) {
       else add(R, 'ok', `${kindWord(uN(u))} ${q(uN(u).text)} ist vorhanden.`, [u]);
       mark(R, [u], 'ok');
     }
-    else add(R, 'bad', `Es fehlt ${kindWord(sn)} ${q(sn.text)} – oder das Element ist so beschriftet, dass das Programm es nicht erkennt.`);
+    else add(R, 'bad', `Es fehlt: ${kindWord(sn)} ${q(sn.text)}`, [], { fehlt: true });
   }
   for (const [kind, key] of Object.entries(FIXED_ANCHOR)) {
     if (kind === 'start' || kind === 'end') continue;
@@ -208,7 +209,7 @@ function checkFlow(U, Sd, t) {
     const sample = r.edges.map(id => sE(id).label).filter(Boolean).join(' ');
     const cands = relU.filter(u => u.from === r.from && u.to === r.to);
     if (!cands.length) {
-      if (!hasU(r.from) || !hasU(r.to)) { add(R, 'bad', `Verbindung ${nm(r.from)} → ${nm(r.to)} fehlt (ein Element dafür fehlt noch).`); continue; }
+      if (!hasU(r.from) || !hasU(r.to)) { add(R, 'bad', `Verbindung ${nm(r.from)} → ${nm(r.to)} fehlt.`, [], { folge: true }); continue; }
       const rev = relU.find(u => u.from === r.to && u.to === r.from);
       if (rev && r.from !== r.to) {
         reversed.add(rev.from + '>' + rev.to);
@@ -221,8 +222,9 @@ function checkFlow(U, Sd, t) {
     }
     let best = null, bestSc = -1;
     for (const c of cands) {
-      const lab = c.labels.join(' | ');
-      const lOk = groups.every(g => groupHit(lab, g, isAct)), dOk = !r.viaDec || c.viaDec, fOk = !r.viaFork || c.viaFork, jOk = !r.viaJoin || c.viaJoin;
+      // Jede erwartete Bedingung muss in EINER Beschriftung des Weges stehen (bei zwei Rauten hintereinander
+      // darf ein „nein“ aus der ersten Bedingung die zweite nicht ungültig machen)
+      const lOk = groups.every(g => c.labels.some(l => groupHit(l, g, isAct))), dOk = !r.viaDec || c.viaDec, fOk = !r.viaFork || c.viaFork, jOk = !r.viaJoin || c.viaJoin;
       const sc = (lOk ? 4 : 0) + (dOk ? 2 : 0) + (fOk ? 1 : 0) + (jOk ? 1 : 0);
       if (sc > bestSc) { bestSc = sc; best = { c, lOk, dOk, fOk, jOk }; }
     }
@@ -334,12 +336,12 @@ function checkUseCase(U, Sd) {
   for (const s of Sd.nodes.filter(n => n.kind === 'actor' || n.kind === 'usecase')) {
     const u = s2u.get(s.id), w = s.kind === 'actor' ? 'Akteur' : 'Anwendungsfall';
     if (u) { add(R, 'ok', `${w} ${nmU(u)} ist vorhanden.`, [u]); mark(R, [u], 'ok'); }
-    else add(R, 'bad', `Es fehlt der ${w} ${q(s.text)} – oder er ist so beschriftet, dass das Programm ihn nicht erkennt.`);
+    else add(R, 'bad', `Es fehlt: ${w} ${q(s.text)}`, [], { fehlt: true });
   }
   const used = new Set();
   for (const se of Sd.edges) {
     const a = s2u.get(se.from), b = s2u.get(se.to), opt = se.meta.opt, K = EK[se.kind].name;
-    if (!a || !b) { if (!opt) add(R, 'bad', `Beziehung ${nmS(se.from)} – ${nmS(se.to)} fehlt (ein Element fehlt noch).`); continue; }
+    if (!a || !b) { if (!opt) add(R, 'bad', `Beziehung ${nmS(se.from)} – ${nmS(se.to)} fehlt.`, [], { folge: true }); continue; }
     const between = U.edges.filter(e => (e.from === a && e.to === b) || (e.from === b && e.to === a));
     if (se.kind === 'assoc') {
       const ok = between.find(e => e.kind === 'assoc');
@@ -384,7 +386,7 @@ function checkClass(U, Sd) {
   const nmU = uid => q(uN(uid).text), nmS = sid => s2u.has(sid) ? nmU(s2u.get(sid)) : q(sN(sid).text);
   for (const s of Sd.nodes.filter(n => n.kind === 'class')) {
     const uid = s2u.get(s.id);
-    if (!uid) { add(R, 'bad', `Es fehlt die Klasse ${q(s.text)} – oder sie ist anders benannt.`); continue; }
+    if (!uid) { add(R, 'bad', `Es fehlt: Klasse ${q(s.text)}`, [], { fehlt: true }); continue; }
     const u = uN(uid); add(R, 'ok', `Klasse ${nmU(uid)} ist vorhanden.`, [uid]); mark(R, [uid], 'ok');
     const parts = [], miss = []; let total = 0, got = 0;
     const chk = (groups, labels, own, other, word) => groups.forEach((g, i) => {
@@ -414,7 +416,7 @@ function checkClass(U, Sd) {
   for (const se of Sd.edges) {
     if (se.kind === 'aclink') continue;
     const a = s2u.get(se.from), b = s2u.get(se.to), K = EK[se.kind].name;
-    if (!a || !b) { add(R, 'bad', `Beziehung zwischen ${nmS(se.from)} und ${nmS(se.to)} fehlt (eine Klasse fehlt noch).`); continue; }
+    if (!a || !b) { add(R, 'bad', `Beziehung ${nmS(se.from)} – ${nmS(se.to)} fehlt.`, [], { folge: true }); continue; }
     const between = U.edges.filter(e => !used.has(e.id) && ((e.from === a && e.to === b) || (e.from === b && e.to === a)));
     const acc = [se.kind, ...(se.meta.alt || [])]; if (se.kind === 'assoc') acc.push('dirassoc');
     const undirected = k => k === 'assoc' || (se.kind === 'assoc' && k === 'dirassoc') || (k === 'assoc' && acc.includes('assoc'));
@@ -495,7 +497,7 @@ function checkSeq(U, Sd) {
   for (const s of Sd.nodes.filter(isLL)) {
     const u = s2u.get(s.id);
     if (u) { add(R, 'ok', `Beteiligter ${nmU(u)} ist vorhanden.`, [u]); mark(R, [u], 'ok'); }
-    else add(R, 'bad', `Es fehlt der Beteiligte ${q(s.text)} (mit Lebenslinie) – oder er ist anders benannt.`);
+    else add(R, 'bad', `Es fehlt: Beteiligter ${q(s.text)} (mit Lebenslinie)`, [], { fehlt: true });
   }
   const um = U.edges.filter(e => EK[e.kind].msg).sort((a, b) => a.y - b.y);
   const pos = new Map(um.map((m, i) => [m.id, i]));
@@ -504,7 +506,7 @@ function checkSeq(U, Sd) {
   exp.forEach((se, i) => {
     const a = s2u.get(se.from), b = s2u.get(se.to), kinds = [se.kind, ...(se.meta.alt || [])];
     const desc = `${nmS(se.from)} → ${nmS(se.to)} ${q(se.label)}`;
-    if (!a || !b) { add(R, 'bad', `Nachricht ${desc} fehlt (ein Beteiligter fehlt noch).`); return; }
+    if (!a || !b) { add(R, 'bad', `Nachricht ${desc} fehlt.`, [], { folge: true }); return; }
     const kwOk = m => !se.meta.kw.length || kwScore(m.label, se.meta.kw) > 0;
     let best = null, bs = -1;
     for (const m of um) {
@@ -556,9 +558,9 @@ function checkSeq(U, Sd) {
 }
 
 const CHECKERS0 = { activity: checkFlow, state: checkFlow, usecase: checkUseCase, class: checkClass, sequence: checkSeq };
-/* Notizen werden nie bewertet */
+/* Notizen und freie Texte werden nie bewertet */
 function stripNotes(dg) {
-  const nodes = dg.nodes.filter(n => n.kind !== 'note'), ids = new Set(nodes.map(n => n.id));
+  const nodes = dg.nodes.filter(n => n.kind !== 'note' && n.kind !== 'freetext'), ids = new Set(nodes.map(n => n.id));
   const edges = dg.edges.filter(e => e.kind !== 'noteLink' && ids.has(e.from) && (e.kind === 'aclink' || ids.has(e.to)));
   return { ...dg, nodes, edges };
 }

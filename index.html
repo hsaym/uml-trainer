@@ -38,7 +38,7 @@
 <header>
   <div class="brand"><span class="logo"></span>UML-Trainer<small>für die IHK-Prüfung FIAE</small></div>
   <nav id="typeTabs"></nav>
-  <div class="menuWrap"><button id="btnFile" class="btn" title="Speichern und Öffnen"><i class="ico ico-save"></i> Datei ▾</button>
+  <div class="menuWrap"><button id="btnFile" class="btn" title="Speichern und Öffnen"><i class="ico ico-save"></i> Datei <i class="ico ico-chev-down"></i></button>
     <div id="fileMenu" class="menu" hidden>
       <button data-act="png"><i class="ico ico-image"></i> Zeichnung als Bild speichern (PNG)</button>
       <button data-act="drawing"><i class="ico ico-file"></i> Zeichnung als Datei speichern</button>
@@ -48,23 +48,22 @@
       <small>Sicherung = alle Zeichnungen, eigenen Aufgaben und dein Fortschritt – zum Aufheben oder für einen anderen PC.</small>
     </div></div>
   <button id="btnTheme" class="btn" title="Zwischen hellem und dunklem Aussehen wechseln"><i class="ico ico-moon"></i> Dunkel</button>
-  <button id="btnSettings" class="btn" title="Einstellungen für die freiwillige KI-Prüfung: lokale KI, anderer KI-Dienst oder Claude"><i class="ico ico-gear"></i> KI</button>
+  <button id="btnSettings" class="btn" title="Freiwillige KI-Prüfung: Aus, Lokal oder eigener Dienst"><i class="ico ico-gear"></i> KI</button>
   <button id="btnHelp" class="btn" title="Anleitung"><i class="ico ico-help"></i> Hilfe</button>
 </header>
 
 <section id="taskBar">
   <div class="taskHead">
-    <button id="btnPrev" class="btn small" title="Vorherige Aufgabe">◀</button>
-    <select id="taskSelect" title="Aufgabe auswählen"></select>
-    <button id="btnNext" class="btn small" title="Nächste Aufgabe">▶</button>
+    <button id="btnPrev" class="btn small" title="Vorherige Aufgabe" aria-label="Vorherige Aufgabe"><i class="ico ico-chev-left"></i></button>
+    <div class="taskMenu"><button id="taskMenuBtn" class="btn" aria-haspopup="true" aria-expanded="false" aria-controls="taskMenu" title="Aufgabe auswählen"><span id="taskMenuText"></span><i class="ico ico-chev-down"></i></button><div id="taskMenu" class="taskPop" hidden></div></div>
+    <button id="btnNext" class="btn small" title="Nächste Aufgabe" aria-label="Nächste Aufgabe"><i class="ico ico-chev-right"></i></button>
     <span id="taskBadges"></span>
     <span class="spacer"></span>
     <button id="btnHint" class="btn"><i class="ico ico-bulb"></i> Hinweis</button>
     <button id="btnCheck" class="btn primary"><i class="ico ico-check"></i> Lösung prüfen</button>
-    <button id="btnAI" class="btn" title="Freiwillig: Zeichnung von einer KI bewerten lassen – lokal auf deinem PC (Ollama) oder über einen KI-Dienst deiner Wahl"><i class="ico ico-ai"></i> Mit KI prüfen</button>
+    <button id="btnAI" class="btn" title="Freiwillig: Zeichnung von einer KI bewerten lassen (Einstellung unter „KI“)"><i class="ico ico-ai"></i> Mit KI prüfen</button>
     <button id="btnSolution" class="btn"><i class="ico ico-eye"></i> Lösung anzeigen</button>
-    <button id="btnReset" class="btn ghost" title="Alle Elemente dieser Aufgabe löschen"><i class="ico ico-trash"></i> Leeren</button>
-    <button id="btnCollapse" class="btn small ghost" title="Aufgabentext ein-/ausblenden">▲</button>
+    <button id="btnCollapse" class="btn small ghost" title="Aufgabentext ein-/ausblenden" aria-label="Aufgabentext ein-/ausblenden"><i class="ico ico-chev-up"></i></button>
   </div>
   <div id="customBar" hidden>
     <b>Eigene Aufgaben:</b>
@@ -78,14 +77,6 @@
     <button id="cImport" class="btn small"><i class="ico ico-upload"></i> Aufgaben importieren</button>
     <span id="cSolState" class="badge"></span>
   </div>
-  <div id="taskBody">
-    <div id="taskMain">
-      <div id="taskTitle"></div>
-      <div id="taskText"></div>
-      <div id="mixChooser"></div>
-    </div>
-    <div id="hintBox"></div>
-  </div>
 </section>
 
 <main>
@@ -98,19 +89,20 @@
       <button id="btnUndo" class="btn small" title="Rückgängig (Strg+Z)"><i class="ico ico-undo"></i> Rückgängig</button>
       <button id="btnRedo" class="btn small" title="Wiederholen (Strg+Y)"><i class="ico ico-redo"></i></button>
       <span class="sep"></span>
-      <button id="btnZoomOut" class="btn small" title="Verkleinern">−</button>
-      <span id="zoomLabel">100%</span>
-      <button id="btnZoomIn" class="btn small" title="Vergrößern">+</button>
+      <button id="btnZoomOut" class="btn small" title="Verkleinern" aria-label="Verkleinern"><i class="ico ico-zoom-out"></i></button>
+      <input id="zoomLabel" type="text" inputmode="numeric" value="100%" title="Zoom in % eingeben (30 bis 200), dann Eingabetaste" aria-label="Zoom in Prozent">
+      <button id="btnZoomIn" class="btn small" title="Vergrößern" aria-label="Vergrößern"><i class="ico ico-zoom-in"></i></button>
       <button id="btnFit" class="btn small" title="Ganze Zeichnung zeigen"><i class="ico ico-fit"></i> Alles</button>
       <span class="sep"></span>
-      <button id="btnDelete" class="btn small" title="Auswahl löschen (Entf)"><i class="ico ico-x"></i> Löschen</button>
+      <button id="btnDelete" class="btn small" title="Markiertes löschen (Entf)" aria-label="Markiertes löschen"><i class="ico ico-trash"></i></button>
+      <button id="btnReset" class="btn small" title="Alle Elemente und Pfeile löschen (mit Strg+Z zurückholbar)"><i class="ico ico-trash"></i> Alles</button>
       <div id="status"></div>
     </div>
     <div id="solBanner" hidden></div>
     <div id="split">
       <div id="canvasWrap">
         <svg id="canvas" xmlns="http://www.w3.org/2000/svg">
-          <defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#d5dbe6"/></pattern></defs>
+          <defs><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#dde3ec" stroke-width="1"/></pattern></defs>
           <rect id="gridRect" x="0" y="0" width="100%" height="100%" fill="url(#grid)"/>
           <g id="layBack"></g><g id="layEdges"></g><g id="layNodes"></g><g id="layUI"></g>
         </svg>
@@ -120,7 +112,7 @@
         <div id="block" hidden></div>
       </div>
       <div id="solPane" hidden>
-        <div class="spHead"><b>Musterlösung</b><span id="spTitle"></span><button id="spZoomOut" class="btn small" title="Kleiner">−</button><button id="spZoomIn" class="btn small" title="Größer">+</button><button id="spClose" class="btn small"><i class="ico ico-x"></i> Schließen</button></div>
+        <div class="spHead"><b>Musterlösung</b><span id="spTitle"></span><button id="spZoomOut" class="btn small" title="Kleiner" aria-label="Kleiner"><i class="ico ico-zoom-out"></i></button><button id="spZoomIn" class="btn small" title="Größer" aria-label="Größer"><i class="ico ico-zoom-in"></i></button><button id="spClose" class="btn small"><i class="ico ico-x"></i> Schließen</button></div>
         <div class="spBody"><svg id="solSvg" xmlns="http://www.w3.org/2000/svg"></svg></div>
         <div id="spExplain"></div>
       </div>
@@ -129,10 +121,20 @@
   <div id="propsResizer" class="resizer" title="Ziehen = Breite der Infoleiste ändern · Doppelklick = Standardbreite"></div>
   <aside id="propsPane">
     <button id="propsToggle" class="sideToggle" title="Infoleiste zuklappen" aria-label="Infoleiste zuklappen"></button>
+    <div id="taskBody">
+      <div id="taskMain">
+        <h3 class="palType paneHead">Aufgabe</h3>
+        <div id="taskTitle"></div>
+        <div id="taskText"></div>
+        <div id="mixChooser"></div>
+      </div>
+      <div id="hintBox"></div>
+    </div>
+    <div id="taskResizer" title="Ziehen = Höhe des Aufgabentexts ändern · Doppelklick = Standardhöhe"></div>
     <div id="props"></div>
   </aside>
   <div id="resultDrawer" hidden>
-    <div class="rdHead"><h3>Ergebnis der Kontrolle</h3><button id="rdAgain" class="btn small"><i class="ico ico-refresh"></i> Erneut prüfen</button><button id="rdClose" class="btn small" title="Schließen"><i class="ico ico-x"></i></button></div>
+    <div class="rdHead"><h3>Ergebnis</h3><button id="rdAgain" class="btn small"><i class="ico ico-refresh"></i> Erneut prüfen</button><button id="rdClose" class="btn small" title="Schließen"><i class="ico ico-x"></i></button></div>
     <div id="rdBody"></div>
   </div>
 </main>
@@ -144,6 +146,7 @@
 <script src="js/core.js"></script>
 <script src="js/app.js"></script>
 <script src="js/tasks.js"></script>
+<script src="js/tasks-ap2.js"></script>
 <script src="js/check.js"></script>
 <script src="js/extra.js"></script>
 <script src="js/ui.js"></script>
