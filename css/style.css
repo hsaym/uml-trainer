@@ -499,3 +499,17 @@ html:not([data-theme="dunkel"]) .kiMeldung.fehler{color:#b91c1c}
 .taskPop .tlListe button{font-size:13.5px;padding:7px 8px}
 .taskPop .tlListe button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .taskPop .tlListe{border:0;background:none}
+/* Lern-Erklärung in der Infoleiste */
+.lernWozu{font-size:13.5px;line-height:1.5;margin:8px 0 12px;padding:8px 10px;border-radius:8px;background:var(--accent-soft)}
+.lernTitel{font-weight:700;font-size:13px;margin:12px 0 6px}
+.lernChips{display:flex;flex-wrap:wrap;gap:5px}
+.lernChips span{font-size:12px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:var(--soft)}
+.lernTeile{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.lernTeile li{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.4}
+.lernTeile svg{flex:none;width:36px;height:23px;margin-top:1px}
+.lernSchritte{margin:0;padding-left:20px;font-size:13px;line-height:1.5}
+.lernSchritte li{margin-bottom:3px}
+.lernMehr{margin:12px 0 6px;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.lernMehr>summary{cursor:pointer;font-weight:600;font-size:13px}
+.lernMehr[open]>summary{margin-bottom:4px}
+.lernFehler>summary .ico{color:#d97706}

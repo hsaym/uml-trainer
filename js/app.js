@@ -1437,16 +1437,15 @@ function renderProps() {
   // Blauer Kasten = Knopf: Erklärung darunter auf- und zuklappen (Zustand bleibt gespeichert)
   const erklZu = !!LS.get('erklZu');
   h += `<button type="button" class="palType paneHead erklKnopf" id="pErkl" aria-expanded="${!erklZu}" title="${erklZu ? 'Erklärung aufklappen' : 'Erklärung zuklappen'}">${esc(T.name)} ${ic(erklZu ? 'chev-down' : 'chev-up')}</button>`;
-  h += `<div class="erkl"${erklZu ? ' hidden' : ''}><p class="pdesc">${esc(T.what)}</p>`;
-  h += `<div class="ptitle" style="font-size:13px">Merksätze</div><ul class="plist">${T.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
-  h += `<div class="ptitle" style="font-size:13px">Bedienung</div><ul class="plist">
+  h += `<div class="erkl"${erklZu ? ' hidden' : ''}>` + lernHtml(type);
+  h += `<details class="lernMehr"><summary>Bedienung</summary><ul class="plist">
     <li>Element anklicken = auswählen, hier bearbeiten</li>
     <li><span class="kbd">Doppelklick</span> = Text direkt ändern</li>
     <li><span class="kbd">Entf</span> = löschen</li>
     <li><span class="kbd">Strg</span>+<span class="kbd">Z</span> = rückgängig</li>
     <li><span class="kbd">Esc</span> = Verbinden beenden</li>
-    <li>Pfeiltasten = Element fein verschieben</li></ul>`;
-  h += `<p class="pdesc">Deine Zeichnung wird automatisch in diesem Browser gespeichert.</p></div>`;
+    <li>Pfeiltasten = Element fein verschieben</li></ul>
+    <p class="pdesc">Deine Zeichnung wird automatisch in diesem Browser gespeichert.</p></details></div>`;
   el.innerHTML = h;
   $('#pErkl').onclick = () => { LS.set('erklZu', !erklZu); renderProps(); };
 }
@@ -1476,3 +1475,22 @@ function toast(msg) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 4200);
 }
 window.addEventListener('error', ev => toast('Programmfehler: ' + ev.message));
+
+/* Lern-Erklärung zur Diagrammart (Infoleiste, wenn nichts markiert ist) */
+function lernHtml(type) {
+  const T = TYPES[type], L = LERNEN[type];
+  if (!L) return `<p class="pdesc">${esc(T.what)}</p>`;
+  const teil = ([ref, text]) => {
+    const [art, k] = ref.split(':'), kante = art === 'e';
+    if (kante ? !EK[k] : !NK[k]) return '';
+    return `<li>${kante ? iconEdge(k) : iconNode(k)}<span><b>${esc(kante ? EK[k].name : nkName(k, type))}</b> – ${esc(text)}</span></li>`;
+  };
+  return `<p class="lernWozu"><b>Wozu?</b> ${esc(L.wozu)}</p>
+    <div class="lernTitel">Daran erkennst du es in der Aufgabe</div>
+    <div class="lernChips">${L.erkennen.map(x => `<span>${esc(x)}</span>`).join('')}</div>
+    <div class="lernTitel">Die wichtigsten Teile</div>
+    <ul class="lernTeile">${L.teile.map(teil).join('')}</ul>
+    <div class="lernTitel">So gehst du vor</div>
+    <ol class="lernSchritte">${L.schritte.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+    <details class="lernMehr lernFehler"><summary>${ic('warn')} Typische Fehler</summary><ul class="plist">${L.fehler.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>`;
+}

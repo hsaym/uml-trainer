@@ -202,6 +202,52 @@ const TYPES = {
     tips: ['Zustände beschreiben, wie etwas IST: „Offen“, „Bezahlt“, „Gesperrt“.', 'Übergänge beschriften: Ereignis [Bedingung] / Aktion.', 'Ein Übergang darf zum selben Zustand zurückführen (Selbstübergang).', 'Ein Endzustand ist nur nötig, wenn der Lebenszyklus wirklich endet.']
   },
 };
+/* Erklärung für Anfänger in der Infoleiste: Wozu? · Daran erkennst du es · Teile · So gehst du vor · Typische Fehler
+   teile: ['n:art' = Element, 'e:art' = Verbindung, Text] – Name und Symbol kommen automatisch aus NK/EK */
+const LERNEN = {
+  usecase: {
+    wozu: 'Zeigt, WER (Akteur) WAS mit einem System machen kann. Eine Reihenfolge gibt es hier nicht.',
+    erkennen: ['„Der Kunde kann …“', '„Der Mitarbeiter darf …“', 'Funktionen eines Systems', 'verschiedene Benutzer/Rollen'],
+    teile: [['n:actor', 'eine Person oder ein anderes System – steht außerhalb'], ['n:usecase', 'was gemacht wird: „Buch ausleihen“'], ['n:system', 'Rechteck mit dem Namen des Systems'],
+      ['e:assoc', 'Akteur nutzt den Anwendungsfall'], ['e:include', 'wird IMMER mit ausgeführt'], ['e:extend', 'passiert nur MANCHMAL – Pfeil zeigt zum Basis-Fall'], ['e:gen', '„ist ein“: Admin ist ein Benutzer']],
+    schritte: ['Systemgrenze zeichnen und benennen.', 'Akteure außen daneben setzen.', 'Anwendungsfälle in die Systemgrenze (Substantiv + Verb).', 'Akteure mit ihren Fällen verbinden.', 'Zum Schluss «include» und «extend».'],
+    fehler: ['Eine Reihenfolge einzeichnen – das gehört ins Aktivitätsdiagramm.', 'Akteur innerhalb der Systemgrenze.', '«include» und «extend» verwechselt.'],
+  },
+  activity: {
+    wozu: 'Zeigt einen ABLAUF: welche Schritte nacheinander passieren – mit Entscheidungen und parallelen Schritten.',
+    erkennen: ['„zuerst … dann … danach“', '„wenn …, sonst …“', '„gleichzeitig“ / „parallel“', 'Ablauf, Prozess, Vorgang'],
+    teile: [['n:start', 'hier beginnt der Ablauf – genau einer'], ['n:action', 'ein Schritt, mit Verb: „Wasser einfüllen“'], ['n:decision', 'Verzweigung – Pfeile mit [Bedingung] beschriften'],
+      ['n:merge', 'die Wege kommen wieder zusammen'], ['n:bar', 'Balken: Schritte laufen parallel bzw. warten aufeinander'], ['n:partition', 'Bereich (Swimlane): WER macht den Schritt'],
+      ['n:end', 'hier ist der Ablauf fertig'], ['e:flow', 'zeigt zum nächsten Schritt']],
+    schritte: ['Startpunkt setzen.', 'Jeden Schritt aus der Aufgabe als Aktion – in der richtigen Reihenfolge.', 'Bei „wenn … sonst“ eine Raute; Pfeile mit [ja] / [nein] beschriften.', 'Bei „gleichzeitig“: Gabelung, dann Vereinigung.', 'Mit dem Endpunkt abschließen.'],
+    fehler: ['Pfeile nach der Raute ohne [Bedingung].', 'Aktion ohne Verb („Kaffee“ statt „Kaffee kochen“).', 'Parallele Schritte ohne Vereinigung am Ende.'],
+  },
+  class: {
+    wozu: 'Zeigt den AUFBAU: welche Klassen es gibt, was sie wissen (Attribute), was sie können (Methoden) und wie sie zusammenhängen.',
+    erkennen: ['„hat“ / „besitzt“', '„besteht aus“', '„ist ein“', 'Eigenschaften und Daten', '„genau ein“, „beliebig viele“'],
+    teile: [['n:class', 'Name, darunter Attribute und Methoden'], ['n:iface', 'nur Methoden, die andere Klassen umsetzen'], ['n:enum', 'feste Werte, z. B. ROT, GELB, GRUEN'],
+      ['e:assoc', '„kennt“ / „hat“'], ['e:agg', '„hat“ – Teile gibt es auch allein (leere Raute beim Ganzen)'], ['e:comp', '„besteht aus“ – ohne das Ganze keine Teile (volle Raute beim Ganzen)'],
+      ['e:gen', '„ist ein“ – Dreieck zeigt zur Oberklasse'], ['e:real', 'Klasse setzt eine Schnittstelle um']],
+    schritte: ['Substantive aus der Aufgabe werden Klassen (Singular, groß).', 'Eigenschaften als Attribute: - name: String', 'Tätigkeiten als Methoden: + bezahlen(): void', 'Beziehungen einzeichnen.', 'Multiplizitäten an die Enden: 1, 0..1, *, 1..*'],
+    fehler: ['Klassenname im Plural („Kunden“).', 'Raute am falschen Ende – sie gehört zum Ganzen.', 'Vererbungspfeil zeigt zur Unterklasse statt zur Oberklasse.'],
+  },
+  sequence: {
+    wozu: 'Zeigt, wer wem welche NACHRICHT schickt – zeitlich von oben nach unten.',
+    erkennen: ['„schickt“ / „sendet“ / „fragt an“', '„antwortet“ / „gibt zurück“', 'Kommunikation zwischen Beteiligten', 'Reihenfolge von Aufrufen'],
+    teile: [['n:lifelineActor', 'Person mit Lebenslinie'], ['n:lifeline', 'Objekt mit Lebenslinie (gestrichelt nach unten)'], ['n:activation', 'Balken: das Objekt arbeitet gerade'],
+      ['n:fragment', 'alt = wenn/sonst, loop = Wiederholung, opt = optional'], ['e:sync', 'volle Spitze – der Sender wartet auf die Antwort'], ['e:async', 'offene Spitze – der Sender wartet nicht'], ['e:ret', 'gestrichelt zurück']],
+    schritte: ['Beteiligte oben nebeneinander setzen.', 'Nachrichten von oben nach unten in der richtigen Reihenfolge.', 'Auf jede synchrone Anfrage folgt eine Antwort.', '„wenn … sonst“ mit alt, Wiederholung mit loop.'],
+    fehler: ['Reihenfolge der Nachrichten vertauscht.', 'Antwort durchgezogen statt gestrichelt.', 'Nachricht ohne Namen.'],
+  },
+  state: {
+    wozu: 'Zeigt die ZUSTÄNDE von EINEM Objekt und durch welches Ereignis es in den nächsten Zustand wechselt.',
+    erkennen: ['„Status“ / „Zustand“', '„ist offen / bezahlt / gesperrt“', '„wechselt zu …, wenn …“', 'Lebenszyklus eines Objekts'],
+    teile: [['n:start', 'hier beginnt der Lebenszyklus'], ['n:state', 'wie etwas IST: „Offen“, „Bezahlt“'], ['n:compstate', 'Zustand mit Unterzuständen'],
+      ['n:decision', 'je nach Bedingung zu einem anderen Zustand'], ['n:end', 'nur, wenn der Lebenszyklus wirklich endet'], ['e:transition', 'Beschriftung: Ereignis [Bedingung] / Aktion']],
+    schritte: ['Das EINE Objekt bestimmen (z. B. „Bestellung“).', 'Alle Zustände sammeln – meist Adjektive: offen, bezahlt.', 'Übergänge zeichnen und mit dem Ereignis beschriften.', 'Startzustand setzen, Endzustand nur bei Bedarf.'],
+    fehler: ['Tätigkeit als Zustand („Bezahlen“ statt „Bezahlt“).', 'Übergang ohne Ereignis.', 'Mehrere Objekte in einem Diagramm.'],
+  },
+};
 const TYPE_ORDER = ['usecase', 'activity', 'class', 'sequence', 'state'];
 const allEdges = t => TYPES[t].edges.concat(TYPES[t].edgesMore || []);
 const isLL = n => n && (n.kind === 'lifeline' || n.kind === 'lifelineActor');
