@@ -155,7 +155,7 @@ async function openAnyFile() {
   }
   toast('Unbekannter Dateityp.');
 }
-const SVG_EXPORT_CSS = `text{fill:#1d2433;font-family:"Segoe UI",Arial,sans-serif}.shape{fill:#fff;stroke:#1d2433;stroke-width:1.6}.shape.sys{fill:#fbfcff}.shape.note{fill:#fffbe6}.shape.act{fill:#f8fafc}.fill-ink{fill:#1d2433}.sline{fill:none;stroke:#1d2433;stroke-width:1.6}.lline{stroke:#1d2433;stroke-width:1.3;stroke-dasharray:7 5}.frame{fill:none;stroke:#1d2433;stroke-width:1.5}.fhit,.ehit{fill:none;stroke:none}.divider{stroke:#1d2433;stroke-width:1.3;stroke-dasharray:6 4}.hit{fill:none}.eline{fill:none;stroke:#1d2433;stroke-width:1.6}.ehead{fill:none;stroke:#1d2433;stroke-width:1.6}.ehead.filled{fill:#1d2433}.ehead.hollow{fill:#fff}.lblbg{fill:#fff;fill-opacity:.88}`;
+const SVG_EXPORT_CSS = `text{fill:var(--textfarbe,#1d2433);font-family:"Segoe UI",Arial,sans-serif}.shape{fill:var(--fuell,#fff);stroke:var(--linie,#1d2433);stroke-width:var(--dicke,1.6)}.shape.sys{fill:var(--fuell,#fbfcff)}.shape.note{fill:var(--fuell,#fffbe6)}.shape.act{fill:var(--fuell,#f8fafc)}.fill-ink{fill:var(--linie,#1d2433)}.sline{fill:none;stroke:var(--linie,#1d2433);stroke-width:var(--dicke,1.6)}.lline{stroke:var(--linie,#1d2433);stroke-width:1.3;stroke-dasharray:7 5}.frame{fill:none;stroke:var(--linie,#1d2433);stroke-width:var(--dicke,1.5)}.fhit,.ehit{fill:none;stroke:none}.divider{stroke:var(--linie,#1d2433);stroke-width:1.3;stroke-dasharray:6 4}.hit{fill:none}.eline{fill:none;stroke:var(--linie,#1d2433);stroke-width:var(--dicke,1.6)}.ehead{fill:none;stroke:var(--linie,#1d2433);stroke-width:var(--dicke,1.6)}.ehead.filled{fill:var(--linie,#1d2433)}.ehead.hollow{fill:#fff}.lblbg{fill:#fff;fill-opacity:.88}`;
 function standaloneSvg(dg, title) {
   const b = bounds(dg), L = diagramLayers(dg), top = title ? 30 : 0;
   const body = dg.type === 'sequence' ? L.back + L.nodes + L.edges : L.back + L.edges + L.nodes;
@@ -199,9 +199,9 @@ document.addEventListener('click', ev => { if (!ev.target.closest('.menuWrap')) 
 
 /* ---------- Zeichnung als Text (für die KI) ---------- */
 const oneLine = t => String(t || '').replace(/\s*\n\s*/g, ' / ').trim();
-function diagramToText(dg) {
+function diagramToText(dg, praefix = 'E') {
   if (!dg || !dg.nodes.length) return 'Die Zeichnung ist leer.';
-  const L = [], id = new Map(); dg.nodes.forEach((n, i) => id.set(n.id, 'E' + (i + 1)));
+  const L = [], id = new Map(); dg.nodes.forEach((n, i) => id.set(n.id, praefix + (i + 1)));
   const ref = nid => { const n = nodeOf(dg, nid); return n ? `${id.get(nid)}${n.text ? ' ' + q(oneLine(n.text)) : ''}` : '?'; };
   L.push('Diagrammart: ' + TYPES[dg.type].name, '', 'Elemente:');
   for (const n of dg.nodes) {
@@ -217,7 +217,7 @@ function diagramToText(dg) {
     if (cont.length) d += ` – liegt innerhalb von ${cont.map(c => ref(c.id)).join(', ')}`;
     L.push(d);
   }
-  const msgs = dg.edges.filter(e => EK[e.kind].msg).sort((a, b) => a.y - b.y), other = dg.edges.filter(e => !EK[e.kind].msg);
+  const msgs = dg.edges.filter(e => EK[e.kind].msg).sort((a, b) => a.y - b.y), other = dg.edges.filter(e => !EK[e.kind].msg && e.from && e.to);
   if (msgs.length) {
     L.push('', 'Nachrichten in zeitlicher Reihenfolge (von oben nach unten):');
     msgs.forEach((e, i) => {
@@ -246,280 +246,414 @@ function diagramToText(dg) {
   return L.join('\n');
 }
 
-/* ---------- KI-Korrektur (freiwillig): lokal mit Ollama, jeder andere KI-Dienst oder Claude ---------- */
-const AI_MODELS = [['claude-sonnet-5-5', 'Claude Sonnet 5.5 – empfohlen'], ['claude-haiku-5-5', 'Claude Haiku 5.5 – schnell und günstig'], ['claude-opus-5-5', 'Claude Opus 5.5 – am gründlichsten, teurer']];
-/* Fertige Adressen für bekannte Dienste (OpenAI-kompatible Schnittstelle). Den Modellnamen trägt man selbst ein. */
-const AI_DIENSTE = [
-  ['', 'Eigene Adresse eintragen …', ''],
-  ['http://localhost:1234/v1', 'LM Studio (lokal auf diesem PC)', 'Modellname aus LM Studio'],
-  ['http://localhost:11434/v1', 'Ollama über die OpenAI-Schnittstelle (lokal)', 'z. B. qwen3:4b'],
-  ['https://api.openai.com/v1', 'OpenAI (ChatGPT) – kostenpflichtig', 'Modellname aus deinem OpenAI-Konto'],
-  ['https://api.mistral.ai/v1', 'Mistral – kostenpflichtig', 'Modellname aus deinem Mistral-Konto'],
-  ['https://api.groq.com/openai/v1', 'Groq', 'Modellname aus deinem Groq-Konto'],
-  ['https://openrouter.ai/api/v1', 'OpenRouter (viele Modelle)', 'Modellname aus OpenRouter'],
-];
-/* Diese Einträge sind geheim: Sie werden nie gesichert, exportiert oder in Meldungen angezeigt */
-const AI_GEHEIM = ['umltrainer.apikey', 'umltrainer.ai.key', 'umltrainer.ai.user', 'umltrainer.ai.pass'];
-const aiArt = () => LS.get('ai.art') || (LS.get('apikey') ? 'claude' : '');
-const ollamaUrl = () => (LS.get('ai.ollamaUrl') || 'http://localhost:11434').replace(/\/+$/, '');
+/* ---------- KI-Prüfung (freiwillig): Aus, Lokal (Ollama) oder eigener Dienst (OpenAI-Schnittstelle) ----------
+   Standard ist „Aus“. Ohne ausdrückliche Auswahl fragt die App keine KI an – auch nicht,
+   wenn auf dem PC eine lokale KI läuft oder der Ordner „lokale-ki“ vorhanden ist. */
+
+/* Geheime Einträge: nie in Sicherungen oder Exporten (alte Namen bleiben drin, damit sie auch aus alten Speicherständen nie herausgehen) */
+const AI_GEHEIM = ['umltrainer.apikey', 'umltrainer.ai.key', 'umltrainer.ai.user', 'umltrainer.ai.pass', 'umltrainer.ai.email'];
+/* Passwort und Anmelde-Token liegen nur im Arbeitsspeicher dieser Seite – nie im Browser-Speicher */
+const KI_SITZUNG = { pass: '', token: '' };
+const KI_MELDUNG = {
+  ok: 'Verbindung erfolgreich',
+  angemeldet: 'Angemeldet',
+  offline: 'Server nicht erreichbar',
+  anmeldung: 'Anmeldung fehlgeschlagen',
+  verboten: 'Zugriff verweigert',
+  keinModell: 'Kein Modell gefunden',
+  modellFehlt: 'Modell nicht gefunden',
+  zeit: 'Keine Antwort (Zeitüberschreitung)',
+  keineEmail: 'Dieser Dienst unterstützt keine Anmeldung per E-Mail',
+};
+
+/* Alte Einstellungen übernehmen und nicht mehr erlaubte Einträge entfernen */
+(function kiEinstellungenAufraeumen() {
+  const weg = k => { try { localStorage.removeItem('umltrainer.' + k); } catch (e) { } };
+  const alt = LS.get('ai.art');
+  if (alt != null && LS.get('ai.modus') == null) LS.set('ai.modus', alt === 'ollama' ? 'lokal' : alt === 'openai' ? 'dienst' : 'aus');
+  if (LS.get('ai.auth') == null) { if (LS.get('ai.key')) LS.set('ai.auth', 'schluessel'); else if (LS.get('ai.user')) LS.set('ai.auth', 'benutzer'); }
+  // Passwörter werden nicht mehr gespeichert; der frühere Claude-Zugang entfällt
+  ['ai.art', 'ai.pass', 'apikey', 'aimodel'].forEach(weg);
+})();
+
+const aiModus = () => { const m = LS.get('ai.modus'); return m === 'lokal' || m === 'dienst' ? m : 'aus'; };
+const ohneSlash = u => String(u || '').trim().replace(/\/+$/, '');
+const lokalUrl = () => ohneSlash(LS.get('ai.ollamaUrl') || 'http://localhost:11434');
+const dienstUrl = () => ohneSlash(LS.get('ai.url'));
+const dienstAuth = () => LS.get('ai.auth') || 'keine';
+const kiUrsprung = url => { try { return new URL(url).origin; } catch (e) { return ''; } };
+/* Bei der E-Mail-Anmeldung (Open-WebUI-Schnittstelle) laufen Anmeldung, Modelle und Chat über <Server>/api */
+const dienstBasis = (url, auth) => auth === 'email' && kiUrsprung(url) ? kiUrsprung(url) + '/api' : ohneSlash(url);
+
 function aiName() {
-  const a = aiArt();
-  if (a === 'ollama') return 'lokale KI (' + (LS.get('ai.ollamaModel') || 'qwen3:4b') + ')';
-  if (a === 'openai') return 'KI-Dienst (' + (LS.get('ai.model') || '?') + ')';
-  if (a === 'claude') return 'Claude (' + (LS.get('aimodel') || AI_MODELS[0][0]) + ')';
-  return 'KI';
+  const m = aiModus();
+  if (m === 'lokal') return 'Lokale KI (' + (LS.get('ai.ollamaModel') || '–') + ')';
+  if (m === 'dienst') return 'Eigener Dienst (' + (LS.get('ai.model') || '–') + ')';
+  return 'Aus';
 }
-function aiBereit() {
-  const a = aiArt();
-  if (a === 'ollama') return !!(LS.get('ai.ollamaModel') || 'qwen3:4b');
-  if (a === 'openai') return !!(LS.get('ai.url') && LS.get('ai.model'));
-  if (a === 'claude') return !!LS.get('apikey');
-  return false;
+/* Leer = bereit, sonst ein kurzer Grund */
+function aiFehlt() {
+  const m = aiModus();
+  if (m === 'aus') return 'Die KI-Prüfung ist ausgeschaltet.';
+  if (m === 'lokal') return LS.get('ai.ollamaModel') ? '' : 'Bitte ein Modell auswählen.';
+  if (!dienstUrl()) return 'Bitte die Adresse eintragen.';
+  if (!LS.get('ai.model')) return 'Bitte ein Modell eintragen.';
+  const a = dienstAuth();
+  if (a === 'schluessel' && !LS.get('ai.key')) return 'Bitte den API-Schlüssel eintragen.';
+  if (a === 'benutzer' && !(LS.get('ai.user') && KI_SITZUNG.pass)) return 'Bitte anmelden.';
+  if (a === 'email' && !KI_SITZUNG.token) return 'Bitte anmelden.';
+  return '';
 }
-/* Für eine Internetseite (z. B. GitHub Pages) muss Ollama genau diese Adresse erlauben */
-function ollamaFreigabe() {
-  if (location.protocol === 'http:' || location.protocol === 'https:') return { origin: location.origin, datei: false };
-  return { origin: '*', datei: true };
-}
-function openSettings(reason) {
-  const art = aiArt() || 'ollama', fg = ollamaFreigabe();
-  const dienst = LS.get('ai.url') || '';
-  showModal('KI-Korrektur einrichten (freiwillig)', `<div class="form" style="padding-top:8px">
-    ${reason ? `<div class="hint" style="margin-bottom:10px">${esc(reason)}</div>` : ''}
-    <p>Die KI-Korrektur ist <b>freiwillig</b>. „Lösung prüfen“ funktioniert immer – ohne KI, ohne Konto und ohne Internet.</p>
-    <p class="pdesc">An die KI gesendet werden nur: der Aufgabentext, die Diagrammart, eine Textbeschreibung deiner Zeichnung und – zur Orientierung – die Musterlösung. Keine Namen, keine Dateien.</p>
-    <div class="kiWahl">
-      <label class="kiOpt"><input type="radio" name="kiArt" value="ollama"${art === 'ollama' ? ' checked' : ''}><span><b>${ic('monitor')} Lokal auf diesem PC</b> (Ollama)<br><small>kostenlos · kein Konto · deine Daten bleiben auf dem PC</small></span></label>
-      <label class="kiOpt"><input type="radio" name="kiArt" value="openai"${art === 'openai' ? ' checked' : ''}><span><b>${ic('key')} Anderer KI-Dienst</b> mit Zugangsdaten<br><small>z. B. LM Studio, OpenAI, Mistral, Groq, OpenRouter oder ein Server deiner Schule</small></span></label>
-      <label class="kiOpt"><input type="radio" name="kiArt" value="claude"${art === 'claude' ? ' checked' : ''}><span><b>${ic('cloud')} Claude</b> (Anthropic)<br><small>eigener Zugangsschlüssel · kostet Geld</small></span></label>
-    </div>
-
-    <div class="kiTeil" data-art="ollama">
-      <details class="kiHilfe" open><summary><b>So richtest du die lokale KI ein</b> (einmalig, ca. 10 Minuten)</summary>
-        <ol>
-          <li>Lade <b>Ollama</b> von <b>ollama.com</b> herunter und installiere es (kostenlos, für Windows, Mac und Linux).</li>
-          <li>Öffne die <b>Eingabeaufforderung</b> (Windows-Taste, „cmd“ tippen, Enter) und lade ein Modell herunter:<br>
-            <code class="kopier">ollama pull qwen3:4b</code><br>
-            <small>qwen3:4b braucht ca. 2,5 GB Speicher und läuft auf normalen PCs mit 8 GB Arbeitsspeicher. Schwächerer PC: <code>qwen3:1.7b</code>. Starker PC: <code>qwen3:8b</code> (bewertet genauer).</small></li>
-          <li>Dieses Programm darf Ollama nur benutzen, wenn Ollama es erlaubt. Gib dazu in der Eingabeaufforderung ein:<br>
-            <code class="kopier">setx OLLAMA_ORIGINS "${esc(fg.origin)}"</code><br>
-            ${fg.datei
-              ? `<small>${ic('warn')} Du nutzt das Programm als Datei auf deinem PC. Dafür gibt es nur die Freigabe <b>„*“ = alle</b>. Das bedeutet: Solange Ollama läuft, könnte auch eine fremde Internetseite deine lokale KI benutzen (sie kann damit <b>nicht</b> an deine Dateien, aber Rechenleistung nutzen). Sicherer ist die Internet-Version des Programms (GitHub Pages) – dann steht hier genau ihre Adresse statt „*“. Beende Ollama, wenn du es nicht brauchst (Symbol unten rechts → „Quit Ollama“).</small>`
-              : `<small>Damit darf nur genau diese Seite (${esc(fg.origin)}) deine lokale KI benutzen – keine andere Internetseite.</small>`}</li>
-          <li><b>Ollama neu starten:</b> unten rechts neben der Uhr auf das Ollama-Symbol (Lama) → „Quit Ollama“, danach Ollama über das Startmenü wieder öffnen.</li>
-          <li>Unten auf <b>„Verbindung testen“</b> klicken. Fragt der Browser „Zugriff auf Geräte im lokalen Netzwerk erlauben?“, klicke auf <b>Zulassen</b>.</li>
-        </ol>
-        <small>Hinweis: Eine kleine lokale KI ist schwächer als große Online-KIs. Sie kann sich öfter irren – nutze sie als zweite Meinung.</small>
-      </details>
-      <label class="pf"><span>Adresse von Ollama</span><input type="text" id="kOUrl" value="${esc(ollamaUrl())}" spellcheck="false"><small>Normalerweise nicht ändern.</small></label>
-      <label class="pf"><span>Modell</span><input type="text" id="kOModel" value="${esc(LS.get('ai.ollamaModel') || 'qwen3:4b')}" list="kOListe" spellcheck="false"><datalist id="kOListe"></datalist>
-        <small><button class="btn" id="kOSuchen" type="button" style="padding:1px 8px">Installierte Modelle anzeigen</button></small></label>
-    </div>
-
-    <div class="kiTeil" data-art="openai">
-      <p class="pdesc">Funktioniert mit jedem Dienst, der die verbreitete <b>OpenAI-Schnittstelle</b> anbietet. Den Zugangsschlüssel (oder Benutzername und Passwort) bekommst du in deinem Konto bei diesem Dienst. <b>Bei Online-Diensten können Kosten entstehen.</b> Nicht jeder Dienst erlaubt den Zugriff direkt aus dem Browser – „Verbindung testen“ zeigt es dir sofort.</p>
-      <label class="pf"><span>Dienst</span><select id="kDienst">${AI_DIENSTE.map(([u, n]) => `<option value="${esc(u)}"${u && u === dienst ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
-      <label class="pf"><span>Adresse der Schnittstelle</span><input type="text" id="kUrl" value="${esc(dienst)}" placeholder="https://…/v1" spellcheck="false"></label>
-      <label class="pf"><span>Modell</span><input type="text" id="kModel" value="${esc(LS.get('ai.model') || '')}" placeholder="Name des Modells" spellcheck="false"></label>
-      <label class="pf"><span>Zugangsschlüssel</span><input type="password" id="kKey" value="${esc(LS.get('ai.key') || '')}" autocomplete="off" spellcheck="false" placeholder="leer lassen, wenn nicht nötig (z. B. lokal)"></label>
-      <details class="kiHilfe"><summary>Stattdessen mit Benutzername und Passwort anmelden</summary>
-        <label class="pf"><span>Benutzername</span><input type="text" id="kUser" value="${esc(LS.get('ai.user') || '')}" autocomplete="off" spellcheck="false"></label>
-        <label class="pf"><span>Passwort</span><input type="password" id="kPass" value="${esc(LS.get('ai.pass') || '')}" autocomplete="off"></label>
-        <small>Nur für Server, die so eine Anmeldung verlangen (z. B. ein Server deiner Schule). Ist ein Zugangsschlüssel eingetragen, wird dieser verwendet.</small>
-      </details>
-    </div>
-
-    <div class="kiTeil" data-art="claude">
-      <p class="pdesc">Du brauchst ein Konto und einen eigenen <b>Zugangsschlüssel</b> von <b>console.anthropic.com</b>. <b>Die Nutzung kostet Geld</b> – pro Korrektur meist nur wenige Cent, je nach Modell.</p>
-      <label class="pf"><span>Zugangsschlüssel</span><input type="password" id="sKey" value="${esc(LS.get('apikey') || '')}" placeholder="sk-ant-…" autocomplete="off" spellcheck="false"></label>
-      <label class="pf"><span>Modell</span><select id="sModel">${AI_MODELS.map(([v, l]) => `<option value="${v}"${v === (LS.get('aimodel') || AI_MODELS[0][0]) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
-    </div>
-
-    <p class="pdesc kiSicher"><b>Sicherheit:</b> Schlüssel und Passwörter werden nur in diesem Browser auf diesem PC gespeichert – nie in Sicherungen, Exporten oder Fehlermeldungen. Ein Restrisiko bleibt: Wer an deinem PC sitzt oder Schadsoftware auf ihm hat, könnte sie auslesen. Nutze darum am besten einen eigenen Schlüssel mit Ausgabenlimit und lösche ihn an fremden PCs.</p>
-    <div id="sTest" class="pdesc"></div>
-    <div class="formBtns"><button class="btn" id="sDel">Zugangsdaten löschen</button><button class="btn" id="sTestBtn">Verbindung testen</button><button class="btn primary" id="sSave">Speichern</button></div>
-  </div>`);
-  const zeige = () => { const a = ($('input[name="kiArt"]:checked') || {}).value || 'ollama'; document.querySelectorAll('.kiTeil').forEach(el => { el.hidden = el.dataset.art !== a; }); };
-  document.querySelectorAll('input[name="kiArt"]').forEach(r => { r.onchange = zeige; }); zeige();
-  document.querySelectorAll('.kopier').forEach(c => { c.title = 'Klicken zum Kopieren'; c.onclick = () => { try { navigator.clipboard.writeText(c.textContent); toast('Kopiert. In der Eingabeaufforderung mit Rechtsklick einfügen.'); } catch (e) { } }; });
-  $('#kDienst').onchange = () => { const d = AI_DIENSTE.find(x => x[0] === $('#kDienst').value); if (d && d[0]) $('#kUrl').value = d[0]; if (d) $('#kModel').placeholder = d[2] || 'Name des Modells'; };
-  $('#kOSuchen').onclick = async () => {
-    const out = $('#sTest'); out.innerHTML = '<span class="spin"></span>Frage Ollama nach installierten Modellen …';
-    try {
-      const r = await fetch($('#kOUrl').value.trim().replace(/\/+$/, '') + '/api/tags'); const j = await r.json();
-      const namen = (j.models || []).map(m => m.name);
-      $('#kOListe').innerHTML = namen.map(n => `<option value="${esc(n)}">`).join('');
-      out.innerHTML = namen.length ? ic('check') + ' Installiert: ' + namen.map(esc).join(', ') + '. Klicke in das Feld „Modell“, um eins auszuwählen.' : ic('x') + ' Ollama läuft, aber es ist noch kein Modell installiert. Gib in der Eingabeaufforderung ein: ollama pull qwen3:4b';
-    } catch (e) { out.innerHTML = ic('x') + ' ' + esc(ollamaFehlerText()); }
-  };
-  const store = () => {
-    const a = ($('input[name="kiArt"]:checked') || {}).value || 'ollama';
-    LS.set('ai.art', a);
-    LS.set('ai.ollamaUrl', $('#kOUrl').value.trim()); LS.set('ai.ollamaModel', $('#kOModel').value.trim());
-    LS.set('ai.url', $('#kUrl').value.trim().replace(/\/+$/, '')); LS.set('ai.model', $('#kModel').value.trim());
-    LS.set('ai.key', $('#kKey').value.trim()); LS.set('ai.user', $('#kUser').value.trim()); LS.set('ai.pass', $('#kPass').value);
-    LS.set('apikey', $('#sKey').value.trim()); LS.set('aimodel', $('#sModel').value);
-  };
-  $('#sSave').onclick = () => { store(); closeModal(); toast('Gespeichert: ' + aiName()); };
-  $('#sDel').onclick = () => {
-    ['#kKey', '#kUser', '#kPass', '#sKey'].forEach(s => { $(s).value = ''; });
-    ['ai.key', 'ai.user', 'ai.pass', 'apikey'].forEach(k => LS.set(k, ''));
-    toast('Alle Schlüssel und Passwörter wurden gelöscht.');
-  };
-  $('#sTestBtn').onclick = async () => {
-    store(); const out = $('#sTest'); out.innerHTML = '<span class="spin"></span>Teste die Verbindung … (eine lokale KI braucht beim ersten Mal bis zu einer Minute)';
-    try { const r = await callKI('Antworte nur mit dem JSON {"antwort":"bereit"}.', 'Verbindungsprüfung', 60); out.innerHTML = ic('check') + ' Verbindung klappt mit ' + esc(aiName()) + '. Antwort: ' + esc(String(r).slice(0, 60)); }
-    catch (e) { out.innerHTML = ic('x') + ' ' + esc(e.message); }
-  };
-}
-$('#btnSettings').onclick = () => openSettings();
-
-function ollamaFehlerText() {
-  const fg = ollamaFreigabe();
-  return 'Keine Verbindung zu Ollama. Prüfe: 1) Ist Ollama installiert und gestartet (Lama-Symbol unten rechts)? ' +
-    '2) Hast du die Freigabe eingetragen (setx OLLAMA_ORIGINS "' + fg.origin + '") und Ollama danach neu gestartet? ' +
-    '3) Hat der Browser nach dem Zugriff auf das lokale Netzwerk gefragt? Dann „Zulassen“ wählen.';
-}
-/* Gemeinsamer Aufruf: wählt je nach Einstellung die passende KI */
-async function callKI(system, user, maxTokens = 2500) {
-  const a = aiArt();
-  if (a === 'ollama') return callOllama(system, user);
-  if (a === 'openai') return callOpenAI(system, user, maxTokens);
-  if (a === 'claude') return callClaude(system, user, maxTokens);
-  throw new Error('Es ist noch keine KI eingerichtet. Klicke oben auf „KI“.');
+function kiHeaders(auth, w) {
+  const h = { 'content-type': 'application/json' };
+  if (auth === 'schluessel' && w.key) h.authorization = 'Bearer ' + w.key;
+  if (auth === 'benutzer' && w.user) h.authorization = 'Basic ' + btoa(unescape(encodeURIComponent(w.user + ':' + (w.pass || ''))));
+  if (auth === 'email' && w.token) h.authorization = 'Bearer ' + w.token;
+  return h;
 }
 async function mitZeitlimit(ms, f) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms);
   try { return await f(ctl.signal); } finally { clearTimeout(timer); }
 }
-async function callOllama(system, user) {
-  const model = LS.get('ai.ollamaModel') || 'qwen3:4b';
-  const body = { model, stream: false, format: 'json', think: false, options: { temperature: 0.2 }, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] };
-  const senden = b => mitZeitlimit(300000, signal => fetch(ollamaUrl() + '/api/chat', { method: 'POST', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }));
-  let res;
-  try {
-    res = await senden(body);
-    // Ältere Ollama-Versionen oder Modelle ohne Denk-Modus kennen „think“ nicht → ohne erneut versuchen
-    if (res.status === 400) { delete body.think; res = await senden(body); }
-  } catch (e) {
-    if (e.name === 'AbortError') throw new Error('Die lokale KI hat nach 5 Minuten noch nicht geantwortet. Wähle ein kleineres Modell (z. B. qwen3:1.7b) oder schließe andere Programme.');
-    throw new Error(ollamaFehlerText());
-  }
-  if (res.status === 404) throw new Error('Das Modell „' + model + '“ ist nicht installiert. Gib in der Eingabeaufforderung ein: ollama pull ' + model);
-  if (res.status === 403) throw new Error('Ollama hat den Zugriff abgelehnt. Trage die Freigabe ein (setx OLLAMA_ORIGINS "' + ollamaFreigabe().origin + '") und starte Ollama neu.');
-  if (!res.ok) throw new Error('Die lokale KI meldet einen Fehler (Nummer ' + res.status + '). Starte Ollama neu und versuche es noch einmal.');
-  const j = await res.json();
-  return (j.message && j.message.content) || '';
+/* Netzwerkfehler werden zu kurzen, festen Meldungen – nie mit Adresse, Schlüssel oder Passwort */
+async function kiFetch(url, opt = {}, ms = 15000) {
+  try { return await mitZeitlimit(ms, signal => fetch(url, { ...opt, signal, credentials: 'omit', referrerPolicy: 'no-referrer' })); }
+  catch (e) { throw new Error(e.name === 'AbortError' ? KI_MELDUNG.zeit : KI_MELDUNG.offline); }
 }
-async function callOpenAI(system, user, maxTokens) {
-  const url = (LS.get('ai.url') || '').replace(/\/+$/, ''), model = LS.get('ai.model') || '';
-  if (!url) throw new Error('Es ist keine Adresse für den KI-Dienst eingetragen. Klicke oben auf „KI“.');
-  if (!model) throw new Error('Es ist kein Modell eingetragen. Klicke oben auf „KI“.');
-  const headers = { 'content-type': 'application/json' }, key = LS.get('ai.key'), nutzer = LS.get('ai.user'), pw = LS.get('ai.pass');
-  if (key) headers.authorization = 'Bearer ' + key;
-  else if (nutzer) headers.authorization = 'Basic ' + btoa(unescape(encodeURIComponent(nutzer + ':' + (pw || ''))));
-  let res;
+function kiStatusText(status, wofuer) {
+  if (status === 401) return KI_MELDUNG.anmeldung;
+  if (status === 403) return KI_MELDUNG.verboten;
+  if (status === 404) return wofuer === 'modell' ? KI_MELDUNG.modellFehlt : 'Adresse nicht gefunden';
+  if (status === 402 || status === 429) return 'Limit erreicht – später erneut versuchen';
+  return 'Fehler vom Server (' + status + ')';
+}
+
+/* --- Verbindungen --- */
+async function lokaleModelle(url) {
+  const res = await kiFetch(ohneSlash(url) + '/api/tags');
+  if (!res.ok) throw new Error(kiStatusText(res.status));
+  const j = await res.json().catch(() => ({}));
+  return (j.models || []).map(m => m.name).filter(Boolean);
+}
+async function dienstModelle(url, auth, w) {
+  const res = await kiFetch(dienstBasis(url, auth) + '/models', { headers: kiHeaders(auth, w) });
+  if (!res.ok) throw new Error(kiStatusText(res.status));
+  const j = await res.json().catch(() => ({}));
+  return (Array.isArray(j.data) ? j.data : Array.isArray(j.models) ? j.models : []).map(m => m.id || m.name).filter(Boolean);
+}
+/* Unterstützt der Server Anmeldung per E-Mail und Registrierung? (Open-WebUI-Schnittstelle: GET /api/config) */
+async function dienstKonfig(url) {
+  const o = kiUrsprung(url);
+  if (!o) return null;
   try {
-    res = await mitZeitlimit(180000, signal => fetch(url + '/chat/completions', {
-      method: 'POST', signal, headers,
-      body: JSON.stringify({ model, temperature: 0.2, max_tokens: maxTokens, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }),
-    }));
-  } catch (e) {
-    if (e.name === 'AbortError') throw new Error('Der KI-Dienst hat zu lange nicht geantwortet. Bitte später noch einmal versuchen.');
-    throw new Error(/localhost|127\.0\.0\.1/.test(url)
-      ? 'Keine Verbindung zum lokalen Programm. Läuft es, und ist dort der Server gestartet? (LM Studio: Bereich „Developer“ → Server starten und „CORS“ einschalten.)'
-      : 'Keine Verbindung zum KI-Dienst. Entweder fehlt das Internet, die Adresse ist falsch, oder der Dienst erlaubt keinen Zugriff direkt aus dem Browser.');
+    const res = await kiFetch(o + '/api/config', {}, 8000);
+    if (!res.ok) return null;
+    const j = await res.json(), f = j && j.features;
+    if (!f) return null;
+    return { email: f.enable_login_form !== false, registrieren: !!f.enable_signup, seite: o + '/auth' };
+  } catch (e) { return null; }
+}
+async function emailAnmelden(url, email, pass) {
+  const o = kiUrsprung(url);
+  if (!o) throw new Error('Adresse ungültig');
+  const res = await kiFetch(o + '/api/v1/auths/signin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password: pass }) });
+  if (res.status === 404 || res.status === 405) throw new Error(KI_MELDUNG.keineEmail);
+  if (res.status === 400 || res.status === 401 || res.status === 403) throw new Error(KI_MELDUNG.anmeldung);
+  if (!res.ok) throw new Error(kiStatusText(res.status));
+  const j = await res.json().catch(() => ({}));
+  if (!j.token) throw new Error(KI_MELDUNG.anmeldung);
+  return j.token;
+}
+
+/* Gemeinsamer Aufruf: nutzt nur die ausdrücklich gewählte KI */
+async function callKI(system, user, maxTokens = 2500, fortschritt) {
+  const m = aiModus();
+  if (m === 'lokal') return callLokal(system, user, fortschritt);
+  if (m === 'dienst') return callDienst(system, user, maxTokens);
+  throw new Error('Die KI-Prüfung ist ausgeschaltet.');
+}
+/* Lokale KI: Antwort wird gestreamt, damit die App den Fortschritt anzeigen kann.
+   keep_alive: Modell bleibt 30 Minuten geladen (sonst dauert jede Prüfung 20 s länger). */
+async function callLokal(system, user, fortschritt) {
+  const model = LS.get('ai.ollamaModel');
+  if (!model) throw new Error('Bitte unter „KI“ ein Modell auswählen.');
+  const body = { model, stream: true, format: 'json', think: false, keep_alive: '30m', options: { temperature: 0.2, num_predict: 500 }, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] };
+  const senden = b => kiFetch(lokalUrl() + '/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }, 300000);
+  let res = await senden(body);
+  // Ältere Versionen oder Modelle ohne Denk-Modus kennen „think“ nicht → ohne erneut versuchen
+  if (res.status === 400) { delete body.think; res = await senden(body); }
+  if (res.status === 500) throw new Error('Die lokale KI ist abgestürzt. Schließe das Ollama-Fenster und starte ollama-starten.cmd neu.');
+  if (!res.ok) throw new Error(kiStatusText(res.status, 'modell'));
+  if (!res.body || !res.body.getReader) { const j = await res.json(); return (j.message && j.message.content) || ''; }
+  const leser = res.body.getReader(), dec = new TextDecoder();
+  let rest = '', text = '', teile = 0;
+  for (;;) {
+    const { done, value } = await leser.read();
+    if (done) break;
+    rest += dec.decode(value, { stream: true });
+    const zeilen = rest.split('\n'); rest = zeilen.pop();
+    for (const z of zeilen) {
+      if (!z.trim()) continue;
+      let j; try { j = JSON.parse(z); } catch (e) { continue; }
+      if (j.error) throw new Error('Die lokale KI meldet einen Fehler.');
+      if (j.message && j.message.content) { text += j.message.content; teile++; if (fortschritt) fortschritt(teile); }
+    }
   }
-  if (res.status === 401) throw new Error('Die Zugangsdaten wurden abgelehnt. Prüfe Schlüssel bzw. Benutzername und Passwort unter „KI“.');
-  if (res.status === 403) throw new Error('Keine Berechtigung für dieses Modell oder diesen Dienst.');
-  if (res.status === 404) throw new Error('Adresse oder Modell wurde nicht gefunden. Prüfe beides unter „KI“.');
-  if (res.status === 402) throw new Error('Das Guthaben bei diesem Dienst ist aufgebraucht.');
-  if (res.status === 429) throw new Error('Zu viele Anfragen oder Guthaben aufgebraucht. Warte kurz und versuche es erneut.');
-  if (res.status >= 500) throw new Error('Der KI-Dienst ist gerade gestört. Bitte später noch einmal versuchen.');
-  if (!res.ok) throw new Error('Der KI-Dienst meldet einen Fehler (Nummer ' + res.status + ').');
+  return text;
+}
+async function callDienst(system, user, maxTokens) {
+  const auth = dienstAuth(), model = LS.get('ai.model');
+  const w = { key: LS.get('ai.key') || '', user: LS.get('ai.user') || '', pass: KI_SITZUNG.pass, token: KI_SITZUNG.token };
+  const res = await kiFetch(dienstBasis(dienstUrl(), auth) + '/chat/completions', {
+    method: 'POST', headers: kiHeaders(auth, w),
+    body: JSON.stringify({ model, temperature: 0.2, max_tokens: maxTokens, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }),
+  }, 180000);
+  if (!res.ok) throw new Error(kiStatusText(res.status, 'modell'));
   const j = await res.json();
   const c = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
   return Array.isArray(c) ? c.map(x => x.text || '').join('') : (c || '');
 }
 
-async function callClaude(system, user, maxTokens = 2500) {
-  const key = LS.get('apikey'), model = LS.get('aimodel') || AI_MODELS[0][0];
-  if (!key) throw new Error('Es ist kein Zugangsschlüssel eingetragen.');
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 120000);
-  let res;
-  try {
-    res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST', signal: ctl.signal,
-      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-      body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }),
-    });
-  } catch (e) {
-    clearTimeout(timer);
-    throw new Error(e.name === 'AbortError' ? 'Die KI hat zu lange nicht geantwortet. Bitte später noch einmal versuchen.' : 'Keine Verbindung zum Internet (oder die Verbindung wird blockiert, z. B. von einer Netzwerksperre in der Schule/Firma).');
+/* --- Einstellungsdialog --- */
+const geheimFeld = (id, name, ac, wert, was) => `<div class="pwFeld">
+  <input type="password" id="${id}" name="${name}" autocomplete="${ac}" value="${esc(wert)}" spellcheck="false" autocapitalize="off">
+  <button type="button" class="btn pwZeigen" data-fuer="${id}" data-an="${was} anzeigen" data-aus="${was} verbergen" aria-controls="${id}" aria-label="${was} anzeigen" title="${was} anzeigen">${ic('eye')}</button></div>`;
+
+function openSettings(reason) {
+  const modus = aiModus(), auth = dienstAuth(), email = LS.get('ai.email') || '';
+  const lModell = LS.get('ai.ollamaModel') || '';
+  const authOpt = [['keine', 'Keine Anmeldung'], ['schluessel', 'API-Schlüssel'], ['benutzer', 'Benutzername und Passwort'], ['email', 'E-Mail-Adresse und Passwort']];
+  showModal('KI-Prüfung', `<form id="kiForm" class="form kiForm" novalidate>
+    ${reason ? `<div class="hint">${esc(reason)}</div>` : ''}
+    <p class="pdesc">„Lösung prüfen“ funktioniert immer – auch ohne KI und ohne Internet.</p>
+    <fieldset class="kiWahl"><legend>KI-Prüfung</legend>
+      ${[['aus', 'Aus'], ['lokal', 'Lokal'], ['dienst', 'Eigener Dienst']].map(([v, l]) => `<label class="kiOpt"><input type="radio" name="kiModus" value="${v}"${v === modus ? ' checked' : ''}><span>${l}</span></label>`).join('')}
+    </fieldset>
+
+    <div class="kiTeil" data-modus="lokal" hidden>
+      <label class="pf"><span>Adresse</span><input type="url" id="kLUrl" value="${esc(lokalUrl())}" spellcheck="false" autocomplete="off"></label>
+      <div class="pf"><label for="kLModell">Modell</label>
+        <div class="kiZeile"><select id="kLModell">${lModell ? `<option selected>${esc(lModell)}</option>` : '<option value="">–</option>'}</select><button type="button" class="btn" id="kLLaden">Modelle laden</button></div></div>
+    </div>
+
+    <div class="kiTeil" data-modus="dienst" hidden>
+      <label class="pf"><span>Adresse</span><input type="url" id="kUrl" value="${esc(dienstUrl())}" placeholder="https://server/v1" spellcheck="false" autocomplete="off"></label>
+      <label class="pf"><span>Anmeldung</span><select id="kAuth">${authOpt.map(([v, l]) => `<option value="${v}"${v === auth ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+      <div class="pf" data-auth="schluessel"><label for="kKey">API-Schlüssel</label>${geheimFeld('kKey', 'api-key', 'off', LS.get('ai.key') || '', 'Schlüssel')}</div>
+      <label class="pf" data-auth="benutzer"><span>Benutzername</span><input type="text" id="kUser" name="username" autocomplete="username" value="${esc(LS.get('ai.user') || '')}" spellcheck="false" autocapitalize="off"></label>
+      <label class="pf" data-auth="email"><span>E-Mail-Adresse</span><input type="email" id="kEmail" name="email" autocomplete="username" value="${esc(email)}" spellcheck="false"></label>
+      <div class="pf" data-auth="benutzer email"><label for="kPass">Passwort</label>${geheimFeld('kPass', 'password', 'current-password', '', 'Passwort')}</div>
+      <label class="kiCheck" data-auth="email"><input type="checkbox" id="kEmailMerken"${email ? ' checked' : ''}> E-Mail-Adresse auf diesem PC merken</label>
+      <div class="kiZeile" data-auth="benutzer email"><button type="submit" class="btn" id="kAnmelden">Anmelden</button><a id="kRegistrieren" class="btn" target="_blank" rel="noopener noreferrer" hidden>Registrieren</a></div>
+      <label class="pf"><span>Modell</span><input type="text" id="kModel" list="kModelListe" value="${esc(LS.get('ai.model') || '')}" spellcheck="false" autocomplete="off"><datalist id="kModelListe"></datalist></label>
+    </div>
+
+    <div id="sTest" class="kiMeldung" role="status" aria-live="polite"></div>
+    <div class="formBtns"><button type="button" class="btn" id="sDel">Zugangsdaten löschen</button><button type="button" class="btn" id="sTestBtn">Verbindung testen</button><button type="button" class="btn primary" id="sSave">Speichern</button></div>
+  </form>`);
+
+  const gewaehlt = () => ($('input[name="kiModus"]:checked') || {}).value || 'aus';
+  let lauf = 0;   // nur die Antwort der letzten Anfrage anzeigen
+  const meldung = (art, text) => { const o = $('#sTest'); o.className = 'kiMeldung ' + art; o.innerHTML = art === 'lade' ? '<span class="spin"></span>' + esc(text) : (art ? ic(art === 'ok' ? 'check' : 'x') + ' ' : '') + esc(text); };
+  const werte = () => ({ key: $('#kKey').value.trim(), user: $('#kUser').value.trim(), pass: $('#kPass').value || KI_SITZUNG.pass, token: KI_SITZUNG.token });
+
+  const zeige = () => {
+    const m = gewaehlt(), a = $('#kAuth').value;
+    document.querySelectorAll('.kiTeil').forEach(el => { el.hidden = el.dataset.modus !== m; });
+    document.querySelectorAll('#kiForm [data-auth]').forEach(el => { el.hidden = !el.dataset.auth.split(' ').includes(a); });
+    $('#sTestBtn').hidden = m === 'aus';
+    $('#sDel').hidden = m !== 'dienst';
+  };
+
+  const ladeLokal = async () => {
+    const nr = ++lauf, sel = $('#kLModell'), vorher = sel.value || lModell;
+    meldung('lade', 'Suche Modelle …');
+    try {
+      const namen = await lokaleModelle($('#kLUrl').value);
+      if (nr !== lauf) return;
+      sel.innerHTML = namen.length ? namen.map(n => `<option${n === vorher ? ' selected' : ''}>${esc(n)}</option>`).join('') : '<option value="">–</option>';
+      meldung(namen.length ? 'ok' : 'fehler', namen.length ? `${KI_MELDUNG.ok} · ${namen.length} ${namen.length === 1 ? 'Modell' : 'Modelle'}` : KI_MELDUNG.keinModell);
+    } catch (e) { if (nr === lauf) meldung('fehler', e.message); }
+  };
+
+  /* Registrierungsseite nur anzeigen, wenn der Dienst eine anbietet */
+  const pruefeKonfig = async () => {
+    const r = $('#kRegistrieren'); r.hidden = true;
+    if (gewaehlt() !== 'dienst' || !['benutzer', 'email'].includes($('#kAuth').value) || !kiUrsprung($('#kUrl').value)) return null;
+    const k = await dienstKonfig($('#kUrl').value);
+    if (k && k.registrieren) { r.href = k.seite; r.hidden = false; }
+    return k;
+  };
+
+  const testeDienst = async () => {
+    const nr = ++lauf, url = ohneSlash($('#kUrl').value), a = $('#kAuth').value;
+    if (!kiUrsprung(url)) { meldung('fehler', 'Bitte eine gültige Adresse eintragen'); return false; }
+    if (a === 'email' && !KI_SITZUNG.token) return anmelden();
+    meldung('lade', 'Teste Verbindung …');
+    try {
+      const namen = await dienstModelle(url, a, werte());
+      if (nr !== lauf) return false;
+      $('#kModelListe').innerHTML = namen.map(n => `<option value="${esc(n)}">`).join('');
+      meldung('ok', KI_MELDUNG.ok + (namen.length ? ` · ${namen.length} ${namen.length === 1 ? 'Modell' : 'Modelle'}` : ''));
+      return true;
+    } catch (e) { if (nr === lauf) meldung('fehler', e.message); return false; }
+  };
+
+  const anmelden = async () => {
+    const a = $('#kAuth').value, url = ohneSlash($('#kUrl').value);
+    if (!kiUrsprung(url)) { meldung('fehler', 'Bitte eine gültige Adresse eintragen'); return false; }
+    if (a === 'benutzer') {
+      if (!$('#kUser').value.trim() || !$('#kPass').value) { meldung('fehler', 'Bitte Benutzername und Passwort eingeben'); return false; }
+      KI_SITZUNG.pass = $('#kPass').value;
+      const ok = await testeDienst();
+      if (ok) meldung('ok', KI_MELDUNG.angemeldet); else KI_SITZUNG.pass = '';
+      return ok;
+    }
+    if (a === 'email') {
+      const mail = $('#kEmail').value.trim(), pw = $('#kPass').value;
+      if (!mail || !pw) { meldung('fehler', 'Bitte E-Mail-Adresse und Passwort eingeben'); return false; }
+      const nr = ++lauf; meldung('lade', 'Melde an …');
+      try {
+        KI_SITZUNG.token = await emailAnmelden(url, mail, pw);
+        if ($('#kEmailMerken').checked) LS.set('ai.email', mail); else { try { localStorage.removeItem('umltrainer.ai.email'); } catch (e) { } }
+        try { $('#kModelListe').innerHTML = (await dienstModelle(url, 'email', werte())).map(n => `<option value="${esc(n)}">`).join(''); } catch (e) { }
+        if (nr === lauf) meldung('ok', KI_MELDUNG.angemeldet);
+        return true;
+      } catch (e) {
+        KI_SITZUNG.token = '';
+        if (nr === lauf) meldung('fehler', e.message);
+        return false;
+      }
+    }
+    return testeDienst();
+  };
+
+  const speichern = () => {
+    const m = gewaehlt();
+    LS.set('ai.modus', m);
+    if (m === 'lokal') { LS.set('ai.ollamaUrl', ohneSlash($('#kLUrl').value)); LS.set('ai.ollamaModel', $('#kLModell').value); }
+    if (m === 'dienst') {
+      const a = $('#kAuth').value, url = ohneSlash($('#kUrl').value);
+      if (url !== dienstUrl() || a !== dienstAuth()) KI_SITZUNG.token = '';   // Anmeldung gilt nur für diesen Server
+      LS.set('ai.url', url); LS.set('ai.auth', a); LS.set('ai.model', $('#kModel').value.trim());
+      if (a === 'schluessel') LS.set('ai.key', $('#kKey').value.trim());
+      if (a === 'benutzer') { LS.set('ai.user', $('#kUser').value.trim()); if ($('#kPass').value) KI_SITZUNG.pass = $('#kPass').value; }
+      if (a === 'email' && !$('#kEmailMerken').checked) { try { localStorage.removeItem('umltrainer.ai.email'); } catch (e) { } }
+    }
+  };
+
+  document.querySelectorAll('input[name="kiModus"]').forEach(r => {
+    r.onchange = () => { zeige(); meldung('', ''); if (r.value === 'lokal') ladeLokal(); if (r.value === 'dienst') pruefeKonfig(); };
+  });
+  $('#kAuth').onchange = () => { zeige(); meldung('', ''); pruefeKonfig(); };
+  $('#kUrl').onchange = () => { KI_SITZUNG.token = ''; pruefeKonfig(); };
+  $('#kLLaden').onclick = ladeLokal;
+  document.querySelectorAll('.pwZeigen').forEach(b => {
+    b.onclick = () => {
+      const f = $('#' + b.dataset.fuer), zeigen = f.type === 'password';
+      f.type = zeigen ? 'text' : 'password';
+      const text = zeigen ? b.dataset.aus : b.dataset.an;
+      b.innerHTML = ic(zeigen ? 'eye-off' : 'eye'); b.setAttribute('aria-label', text); b.title = text;
+    };
+  });
+  $('#kiForm').onsubmit = ev => { ev.preventDefault(); if (gewaehlt() === 'dienst') anmelden(); else if (gewaehlt() === 'lokal') ladeLokal(); };
+  $('#sTestBtn').onclick = () => { if (gewaehlt() === 'lokal') ladeLokal(); else if (['benutzer', 'email'].includes($('#kAuth').value)) anmelden(); else testeDienst(); };
+  $('#sSave').onclick = () => { speichern(); closeModal(); toast('KI-Prüfung: ' + (aiModus() === 'aus' ? 'aus' : aiName())); };
+  $('#sDel').onclick = () => {
+    ['ai.key', 'ai.user', 'ai.email'].forEach(k => { try { localStorage.removeItem('umltrainer.' + k); } catch (e) { } });
+    KI_SITZUNG.pass = ''; KI_SITZUNG.token = '';
+    ['#kKey', '#kUser', '#kEmail', '#kPass'].forEach(s => { $(s).value = ''; });
+    $('#kEmailMerken').checked = false;
+    meldung('ok', 'Zugangsdaten gelöscht');
+  };
+
+  zeige();
+  // Nur wenn der Benutzer „Lokal“ bereits gewählt hat, werden beim Öffnen die Modelle abgefragt
+  if (modus === 'lokal') ladeLokal();
+  if (modus === 'dienst') {
+    pruefeKonfig();
+    if ((auth === 'email' && KI_SITZUNG.token) || (auth === 'benutzer' && KI_SITZUNG.pass)) meldung('ok', KI_MELDUNG.angemeldet);
   }
-  clearTimeout(timer);
-  if (!res.ok) {
-    let msg = ''; try { const j = await res.json(); msg = (j.error && j.error.message) || ''; } catch (e) { }
-    if (res.status === 401) throw new Error('Der Zugangsschlüssel ist ungültig. Prüfe ihn unter „KI“.');
-    if (res.status === 403) throw new Error('Der Zugangsschlüssel hat keine Berechtigung.');
-    if (res.status === 404) throw new Error('Das gewählte Modell wurde nicht gefunden. Wähle unter „KI“ ein anderes Modell.');
-    if (res.status === 429) throw new Error('Zu viele Anfragen in kurzer Zeit. Warte eine Minute und versuche es erneut.');
-    if (res.status === 400 && /credit|balance|billing/i.test(msg)) throw new Error('Dein Guthaben bei Anthropic ist aufgebraucht. Lade es unter console.anthropic.com auf.');
-    if (res.status >= 500) throw new Error('Der KI-Dienst ist gerade überlastet oder gestört. Bitte später noch einmal versuchen.');
-    throw new Error(`Unbekannter Fehler (Nummer ${res.status}). Bitte später noch einmal versuchen.`);
-  }
-  const j = await res.json();
-  return (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
 }
-const AI_SYSTEM = `Du bist eine erfahrene, freundliche IHK-Prüferin für Fachinformatiker/innen der Fachrichtung Anwendungsentwicklung und korrigierst UML-Diagramme nach UML 2.5.
-Der Prüfling ist Anfänger. Bewerte fachlich korrekt, erkläre aber in einfacher, kurzer Sprache auf Deutsch.
+$('#btnSettings').onclick = () => openSettings();
+
+const AI_SYSTEM = `Du bist eine freundliche IHK-Prüferin und korrigierst UML-Diagramme (UML 2.5) von Anfängern. Schreibe kurz, einfach und auf Deutsch.
 Regeln:
-- Es gibt oft mehrere richtige Lösungen. Akzeptiere jede fachlich richtige Modellierung, auch wenn sie von einer Musterlösung abweicht. Eine Musterlösung dient nur zur Orientierung.
-- Die Position der Elemente auf der Zeichenfläche ist egal. Im Sequenzdiagramm zählt die Reihenfolge der Nachrichten von oben nach unten.
-- Prüfe zuerst, ob die gewählte Diagrammart zur Aufgabe passt.
-- Prüfe Vollständigkeit (alles aus der Aufgabe modelliert?), richtige UML-Notation (richtige Elemente, Pfeilarten, Pfeilrichtungen, Beschriftungen, Multiplizitäten, Bedingungen in eckigen Klammern usw.) und die Logik.
-- Verrate nicht die komplette Lösung. Gib konkrete Hinweise, was fehlt oder falsch ist, und warum.
-- Erfinde nichts, was nicht in der Beschreibung der Zeichnung steht.
-Wenn du dir bei etwas nicht sicher bist, schreibe das ehrlich dazu (z. B. „nicht sicher beurteilbar: …“), statt es als Fehler zu werten.
-Schreibe alle Texte auf Deutsch.
-Antworte AUSSCHLIESSLICH mit gültigem JSON ohne weiteren Text in genau diesem Format:
-{"punkte": <Zahl 0 bis 100>, "diagrammart_passt": <true oder false>, "gesamturteil": "<ein bis zwei Sätze>", "richtig": ["..."], "fehler": ["..."], "verbesserungen": ["..."], "tipp": "<ein Lerntipp>"}`;
+- Jede fachlich richtige Lösung zählt, auch wenn sie von der Musterlösung abweicht. Die Musterlösung dient nur zur Orientierung.
+- Die Position der Elemente ist egal. Im Sequenzdiagramm zählt die Reihenfolge der Nachrichten von oben nach unten.
+- Prüfe: passende Diagrammart, Vollständigkeit, richtige Notation (Elemente, Pfeilart, Pfeilrichtung, Beschriftung, Multiplizität, [Bedingungen]) und Logik.
+- Verrate nicht die ganze Lösung. Sag konkret, was fehlt oder falsch ist.
+- Erfinde nichts, was nicht in der Zeichnung steht. Bist du unsicher, schreib „nicht sicher: …“.
+- Nenne Elemente mit ihrem Namen oder ihrer Art (z. B. „Endpunkt“), nie mit Kürzeln wie E1 oder M1.
+- Höchstens 3 Einträge pro Liste, jeder Eintrag ein kurzer Satz. Das Gesamturteil ist genau ein kurzer Satz.
+Antworte NUR mit gültigem JSON in genau diesem Format:
+{"punkte": <0 bis 100>, "diagrammart_passt": <true oder false>, "gesamturteil": "<ein Satz>", "richtig": ["..."], "fehler": ["..."], "verbesserungen": ["..."], "tipp": "<ein Satz>"}`;
 async function aiCheck() {
   if (edOpen()) commitEditor();
   const t = App.task;
   if (!t || t.placeholder) return;
   if (!App.diagType) { toast('Wähle zuerst die Diagrammart aus.'); return; }
-  if (!aiBereit()) { openSettings('Wähle zuerst, welche KI prüfen soll. Alles andere funktioniert auch ohne KI.'); return; }
+  const fehlt = aiFehlt();
+  if (fehlt) { openSettings(aiModus() === 'aus' ? 'Wähle „Lokal“ oder „Eigener Dienst“, um die KI-Prüfung zu nutzen.' : fehlt); return; }
   const sol = t.custom ? (t.solution && t.solution.nodes.length ? t.solution : null) : buildSolution(t);
+  // Was sich nicht ändert, steht vorne: Beim erneuten Prüfen derselben Aufgabe muss die lokale KI nur noch die Zeichnung neu lesen.
   const user = `AUFGABE:\n${t.text}\n\n` +
-    (isChoose() ? `Der Prüfling sollte die passende Diagrammart selbst wählen. Gewählt hat er: ${TYPES[App.diagType].name}. Erwartet: ${TYPES[t.type].name}.\n\n` : `Verlangte Diagrammart: ${TYPES[t.type].name}\n\n`) +
-    `ZEICHNUNG DES PRÜFLINGS:\n${diagramToText(D)}\n\n` +
-    `MUSTERLÖSUNG (nur zur Orientierung, andere richtige Lösungen sind erlaubt):\n${sol ? diagramToText(stripNotes(sol)) : 'Keine Musterlösung vorhanden – bewerte allein anhand der Aufgabe und der UML-Regeln.'}`;
-  $('#rdBody').innerHTML = `<div class="aiBox"><span class="spin"></span><b>Die KI prüft deine Zeichnung …</b><br>${aiArt() === 'ollama' ? 'Eine lokale KI braucht je nach PC 20 Sekunden bis 3 Minuten.' : 'Das dauert meist 10 bis 40 Sekunden.'}</div>`;
+    (isChoose() ? `Der Prüfling sollte die passende Diagrammart selbst wählen. Erwartet: ${TYPES[t.type].name}.\n\n` : `Verlangte Diagrammart: ${TYPES[t.type].name}\n\n`) +
+    `MUSTERLÖSUNG (nur zur Orientierung):\n${sol ? diagramToText(stripNotes(sol), 'M') : 'Keine – bewerte allein nach Aufgabe und UML-Regeln.'}\n\n` +
+    (isChoose() ? `Gewählte Diagrammart: ${TYPES[App.diagType].name}\n\n` : '') +
+    `ZEICHNUNG DES PRÜFLINGS:\n${diagramToText(D)}`;
+  const lokal = aiModus() === 'lokal', start = Date.now();
+  let teile = 0;
+  $('#rdBody').innerHTML = `<div class="aiBox"><span class="spin"></span><b id="aiPhase">Die KI liest die Aufgabe …</b><br><span id="aiZeit" class="pdesc"></span></div>`;
   $('#resultDrawer').hidden = false;
+  const zeige = () => {
+    const s = Math.round((Date.now() - start) / 1000), ph = $('#aiPhase'), z = $('#aiZeit');
+    if (!ph) return;
+    ph.textContent = teile ? 'Die KI schreibt die Bewertung …' : 'Die KI liest die Aufgabe …';
+    z.textContent = (teile ? Math.min(99, Math.round(teile / 3)) + ' % · ' : '') + s + ' s';
+  };
+  const uhr = setInterval(zeige, 1000); zeige();
   try {
-    const raw = await callKI(AI_SYSTEM, user);
-    showAiResult(raw);
+    const raw = await callKI(AI_SYSTEM, user, lokal ? 500 : 1200, n => { teile = n; });
+    const namen = new Map([...kiNamen(D, 'E'), ...(sol ? kiNamen(stripNotes(sol), 'M') : [])]);
+    showAiResult(raw, Math.round((Date.now() - start) / 1000), namen);
   } catch (e) {
-    $('#rdBody').innerHTML = `<div class="ritem bad"><span class="ic">${ic('x')}</span><span>${esc(e.message)}</span></div><p class="pdesc">Die normale Kontrolle („Lösung prüfen“) funktioniert weiterhin ohne KI und ohne Internet.</p>`;
-  }
+    $('#rdBody').innerHTML = `<div class="ritem bad"><span class="ic">${ic('x')}</span><span>${esc(e.message)}</span></div><p class="pdesc">„Lösung prüfen“ funktioniert weiterhin ohne KI.</p>`;
+  } finally { clearInterval(uhr); }
 }
-function showAiResult(raw) {
+function showAiResult(raw, sekunden, namen) {
+  const sauber = s => namen ? ohneKuerzel(s, namen) : String(s);
   let o = null;
   try { const a = raw.indexOf('{'), b = raw.lastIndexOf('}'); o = JSON.parse(raw.slice(a, b + 1)); } catch (e) { o = null; }
-  const item = (st, text) => `<div class="ritem ${st}"><span class="ic">${ic({ ok: 'check', bad: 'x', part: 'half', tip: 'info' }[st])}</span><span>${esc(text)}</span></div>`;
+  const item = (st, text) => `<div class="ritem ${st}"><span class="ic">${ic({ ok: 'check', bad: 'x', part: 'half', tip: 'info' }[st])}</span><span>${esc(sauber(text))}</span></div>`;
+  const auf = (titel, inhalt) => `<details class="rmehr"><summary>${titel}</summary>${inhalt}</details>`;
   let h = '';
-  if (!o) h = `<div class="aiBox">${esc(raw).replace(/\n/g, '<br>')}</div>`;
+  if (!o) h = `<div class="aiBox">${esc(sauber(raw)).replace(/\n/g, '<br>')}</div>`;
   else {
     const p = clamp(Math.round(+o.punkte || 0), 0, 100), cls = p >= 90 ? 'good' : p >= 60 ? 'mid' : 'low';
-    h += `<div class="score ${cls}"><b>${ic('ai')} KI-Bewertung: ${p} von 100 Punkten</b><div class="bar"><i style="width:${p}%"></i></div>${esc(o.gesamturteil || '')}</div>`;
-    if (o.diagrammart_passt === false) h += item('bad', 'Die gewählte Diagrammart passt laut KI nicht zur Aufgabe.');
-    const arr = v => Array.isArray(v) ? v.filter(Boolean) : [];
-    if (arr(o.fehler).length) h += `<div class="rsec">Fehlt oder falsch</div>` + arr(o.fehler).map(x => item('bad', x)).join('');
-    if (arr(o.verbesserungen).length) h += `<div class="rsec">Verbesserungen</div>` + arr(o.verbesserungen).map(x => item('part', x)).join('');
-    if (arr(o.richtig).length) h += `<div class="rsec">Schon richtig</div>` + arr(o.richtig).map(x => item('ok', x)).join('');
-    if (o.tipp) h += `<div class="rsec">Lerntipp</div>` + item('tip', o.tipp);
+    h += `<div class="score ${cls}"><b>${ic('ai')} KI: ${p} von 100</b><div class="bar"><i style="width:${p}%"></i></div>${esc(sauber(o.gesamturteil || ''))}</div>`;
+    const arr = v => Array.isArray(v) ? v.filter(Boolean).map(String) : [];
+    const naechstes = [...(o.diagrammart_passt === false ? [['bad', 'Die Diagrammart passt nicht zur Aufgabe.']] : []), ...arr(o.fehler).map(x => ['bad', x]), ...arr(o.verbesserungen).map(x => ['part', x])];
+    if (naechstes.length) {
+      h += `<div class="rsec">Als Nächstes</div>` + naechstes.slice(0, 3).map(([s, x]) => item(s, x)).join('');
+      if (naechstes.length > 3) h += auf(`${naechstes.length - 3} weitere anzeigen`, naechstes.slice(3).map(([s, x]) => item(s, x)).join(''));
+    }
+    if (arr(o.richtig).length) h += auf(`${ic('check')} ${arr(o.richtig).length} schon richtig`, arr(o.richtig).map(x => item('ok', x)).join(''));
+    if (o.tipp) h += auf(`${ic('info')} Tipp`, item('tip', String(o.tipp)));
   }
-  h += `<div class="disclaimer"><b>KI-Rückmeldungen können Fehler enthalten.</b> Diese Bewertung stammt von: ${esc(aiName())}. Die Punkte sind Übungspunkte, keine IHK-Bewertung. Vergleiche im Zweifel mit der Musterlösung oder frag deine Ausbilderin bzw. deinen Ausbilder.</div>`;
+  h += auf('Hinweis zur KI', `<div class="disclaimer"><b>Die KI kann sich irren.</b> Bewertung von: ${esc(aiName())}${sekunden ? ` · ${sekunden} s` : ''}. Übungspunkte, keine IHK-Note. Im Zweifel mit der Musterlösung vergleichen.</div>`);
   $('#rdBody').innerHTML = h; $('#rdBody').scrollTop = 0;
+}
+/* Lesbare Namen für die Kürzel (E1 … in der Zeichnung, M1 … in der Musterlösung), damit sie nie in der KI-Antwort stehen */
+function kiNamen(dg, praefix) {
+  const m = new Map();
+  (dg ? dg.nodes : []).forEach((n, i) => m.set(praefix + (i + 1), n.text ? q(oneLine(n.text)) : nkName(n.kind, dg.type)));
+  return m;
+}
+function ohneKuerzel(text, namen) {
+  return String(text).replace(/\b([EM]\d{1,3})\b(\s*(„[^“”]*[“”]|"[^"]*"|'[^']*'))?/g, (alles, k, name, _n, pos, ganz) => {
+    if (name) return name.trim();                       // „E3 „Wasser einfüllen““ → „Wasser einfüllen“
+    const n = namen.get(k) || '';
+    return n && !ganz.slice(0, pos).trimEnd().endsWith(n) ? n : '';   // „Endpunkt E4“ → „Endpunkt“, unbekannte Kürzel fallen weg
+  }).replace(/ {2,}/g, ' ').replace(/ ([.,;:!?])/g, '$1');
 }

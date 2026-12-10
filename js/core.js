@@ -5,6 +5,40 @@
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ic = name => `<i class="ico ico-${name}"></i>`;   // Symbol aus css/style.css
+/* Eigene Farben eines Elements/Pfeils (stil = { f: Füllung, l: Linie, t: Text }) als CSS-Variablen.
+   Nur echte Farbcodes #rrggbb werden übernommen. */
+const istFarbe = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
+const DICKE_STANDARD = 1.6;   // normale Strichdicke in px
+const istDicke = d => typeof d === 'number' && d >= 0.5 && d <= 10;   // eigene Strichdicke 0,5 … 10 px
+// Textformat eines Elements: fett (b), kursiv (i), unterstrichen (u), Größe in px (s), Ausrichtung links/rechts (a)
+const istTextGroesse = s => typeof s === 'number' && s >= 8 && s <= 40;
+const TEXT_STANDARD = 14;
+const hatTextformat = st => !!st && (st.b || st.i || st.u || istTextGroesse(st.s) || st.a === 'l' || st.a === 'r');
+let TXT = null;   // gilt nur, während ein Element gezeichnet wird (siehe svgNode)
+function textFormat(size, anchor, x, o) {
+  // Liefert Größe, Ausrichtung, x und Zusatz-Attribute für den Text des gerade gezeichneten Elements
+  let a = anchor, extra = (o.weight ? ` font-weight="${o.weight}"` : '') + (o.italic ? ' font-style="italic"' : '');
+  if (!TXT) return { size, a, x, extra };
+  if (istTextGroesse(TXT.s)) size = Math.round(size * TXT.s / TEXT_STANDARD * 10) / 10;
+  if (a === 'middle' && (TXT.a === 'l' || TXT.a === 'r')) { a = TXT.a === 'l' ? 'start' : 'end'; x = TXT.a === 'l' ? TXT.x0 + 8 : TXT.x1 - 8; }
+  extra = ` font-weight="${TXT.b ? 700 : (o.weight || 400)}"` + (TXT.i || o.italic ? ' font-style="italic"' : '') + (TXT.u ? ' text-decoration="underline"' : '');
+  return { size, a, x, extra };
+}
+function stilAttr(st) {
+  if (!st) return '';
+  const v = [];
+  if (istFarbe(st.f)) v.push('--fuell:' + st.f);
+  if (istFarbe(st.l)) v.push('--linie:' + st.l);
+  if (istDicke(st.d)) v.push('--dicke:' + st.d);
+  if (istFarbe(st.t)) v.push('--textfarbe:' + st.t);
+  else if (istFarbe(st.f)) v.push('--textfarbe:' + kontrastText(st.f));   // Textfarbe automatisch gut lesbar
+  return v.length ? ` style="${v.join(';')}"` : '';
+}
+/* Auf heller Farbe dunkle Schrift, auf dunkler Farbe weiße Schrift */
+function kontrastText(c) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16));
+  return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? '#1d2433' : '#ffffff';
+}
 const clone = o => JSON.parse(JSON.stringify(o));
 const q = s => '„' + (s && String(s).trim() ? String(s).trim() : '…') + '“';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -20,6 +54,8 @@ function tw(t, size = 14, weight = 400, italic = false) {
 function wrapText(text, maxW, size = 14, weight = 400) {
   const lines = [];
   maxW = Math.max(20, maxW);
+  // Eigenes Textformat des gerade gezeichneten Elements: mit der echten Größe und Stärke umbrechen
+  if (TXT) { if (istTextGroesse(TXT.s)) size = size * TXT.s / TEXT_STANDARD; if (TXT.b) weight = 700; }
   String(text ?? '').split('\n').forEach(par => {
     const words = par.split(/\s+/).filter(Boolean);
     if (!words.length) { lines.push(''); return; }
@@ -41,17 +77,17 @@ function wrapText(text, maxW, size = 14, weight = 400) {
 }
 /* Text vertikal um cy zentriert */
 function svgText(lines, x, cy, size, o = {}) {
-  const lh = size * 1.25, anchor = o.anchor || 'middle';
+  const f = textFormat(size, o.anchor || 'middle', x, o); size = f.size; x = f.x;
+  const lh = size * 1.25, anchor = f.a;
   const y0 = cy - (lines.length - 1) * lh / 2 + size * 0.35;
-  return `<text x="${r1(x)}" y="${r1(y0)}" font-size="${size}" text-anchor="${anchor}"` +
-    (o.weight ? ` font-weight="${o.weight}"` : '') + (o.italic ? ' font-style="italic"' : '') + '>' +
+  return `<text x="${r1(x)}" y="${r1(y0)}" font-size="${size}" text-anchor="${anchor}"` + f.extra + '>' +
     lines.map((l, i) => `<tspan x="${r1(x)}" y="${r1(y0 + i * lh)}">${esc(l) || '&#160;'}</tspan>`).join('') + '</text>';
 }
 /* Text ab Oberkante top */
 function svgTextTop(lines, x, top, size, anchor = 'start', o = {}) {
-  const lh = o.lh || size * 1.3, y0 = top + size * 0.95;
-  return `<text x="${r1(x)}" y="${r1(y0)}" font-size="${size}" text-anchor="${anchor}"` +
-    (o.weight ? ` font-weight="${o.weight}"` : '') + (o.italic ? ' font-style="italic"' : '') + '>' +
+  const f = textFormat(size, anchor, x, o), faktor = f.size / size; size = f.size; x = f.x; anchor = f.a;
+  const lh = o.lh ? o.lh * faktor : size * 1.3, y0 = top + size * 0.95;
+  return `<text x="${r1(x)}" y="${r1(y0)}" font-size="${size}" text-anchor="${anchor}"` + f.extra + '>' +
     lines.map((l, i) => `<tspan x="${r1(x)}" y="${r1(y0 + i * lh)}">${esc(l) || '&#160;'}</tspan>`).join('') + '</text>';
 }
 
@@ -63,6 +99,7 @@ const NK = {
   decision: { name: 'Entscheidung', w: 56, h: 56, text: '', desc: 'Verzweigung: Je nach Bedingung geht es in eine andere Richtung. Beschrifte die ausgehenden Pfeile mit Bedingungen in eckigen Klammern, z. B. [ja] und [nein].' },
   merge: { name: 'Zusammenführung', w: 56, h: 56, text: '', desc: 'Zusammenführung: Mehrere alternative Wege laufen hier wieder zu einem Weg zusammen (mehrere Pfeile rein, einer raus).' },
   bar: { name: 'Gabelung / Vereinigung', w: 240, h: 8, desc: 'Schwarzer Balken. Gabelung: ein Pfeil rein, mehrere raus → Schritte laufen parallel. Vereinigung: mehrere Pfeile rein, einer raus → wartet, bis alle fertig sind.' },
+  freetext: { name: 'Text', w: 44, h: 26, text: 'Text', desc: 'Freier Text ohne Rahmen, z. B. 1, n oder eine kurze Erklärung. Überall hinsetzen, Doppelklick = schreiben. Wird bei der Kontrolle nicht bewertet.' },
   note: { name: 'Notiz', w: 170, h: 70, text: 'Notiz', desc: 'Eine Notiz für eigene Erklärungen. Sie wird bei der Kontrolle nicht bewertet.' },
   actor: { name: 'Akteur', w: 40, h: 76, text: 'Akteur', desc: 'Eine Person (Rolle) oder ein anderes System, das von außen mit dem System arbeitet, z. B. „Kunde“.' },
   usecase: { name: 'Anwendungsfall', w: 180, h: 66, text: 'Anwendungsfall', desc: 'Etwas, das ein Akteur mit dem System erreichen will. Schreibweise: Substantiv + Verb, z. B. „Buch ausleihen“.' },
@@ -131,35 +168,35 @@ const ekDesc = (k, type) => typeof EK[k].desc === 'string' ? EK[k].desc : (EK[k]
 const TYPES = {
   usecase: {
     name: 'Anwendungsfalldiagramm', tab: 'Anwendungsfall', en: 'Use-Case-Diagramm',
-    nodes: ['actor', 'usecase', 'system'], more: ['note'], edges: ['assoc', 'include', 'extend', 'gen'], edgesMore: ['noteLink'],
+    nodes: ['actor', 'usecase', 'system', 'freetext'], more: ['note'], edges: ['assoc', 'include', 'extend', 'gen'], edgesMore: ['noteLink'],
     what: 'Ein Anwendungsfalldiagramm zeigt, WER (Akteure) WAS mit einem System machen kann – ohne Reihenfolge.',
     why: 'Die Aufgabe beschreibt, wer was mit einem System machen kann (Akteure und ihre Anwendungsfälle). Eine Reihenfolge spielt keine Rolle.',
     tips: ['Akteure stehen außerhalb der Systemgrenze.', 'Anwendungsfälle: Substantiv + Verb, z. B. „Buch ausleihen“.', '«include» = wird IMMER mit ausgeführt. Pfeil zum eingebundenen Fall.', '«extend» = nur MANCHMAL (optional). Pfeil zum Basis-Fall.', 'Keine Reihenfolge! Abläufe zeigt man im Aktivitätsdiagramm.']
   },
   activity: {
     name: 'Aktivitätsdiagramm', tab: 'Aktivität', en: 'Activity Diagram',
-    nodes: ['start', 'end', 'action', 'decision', 'merge', 'bar', 'partition'], more: ['flowfinal', 'objnode', 'sendsig', 'acceptev', 'timeev', 'actframe', 'note'], edges: ['flow'], edgesMore: ['noteLink'],
+    nodes: ['start', 'end', 'action', 'decision', 'merge', 'bar', 'partition', 'freetext'], more: ['flowfinal', 'objnode', 'sendsig', 'acceptev', 'timeev', 'actframe', 'note'], edges: ['flow'], edgesMore: ['noteLink'],
     what: 'Ein Aktivitätsdiagramm zeigt einen ABLAUF: Schritte nacheinander, Entscheidungen (wenn … dann …) und parallele Schritte.',
     why: 'Die Aufgabe beschreibt einen Ablauf: Schritte, die nacheinander passieren, mit Entscheidungen („Ist …, dann …“) oder parallelen Tätigkeiten.',
     tips: ['Ein Ablauf beginnt mit genau einem Startpunkt.', 'Aktionen mit Verb beschriften: „Wasser einfüllen“.', 'Nach einer Entscheidung (Raute) die Pfeile mit [Bedingung] beschriften.', 'Parallele Schritte: Gabelung und Vereinigung (schwarze Balken).']
   },
   class: {
     name: 'Klassendiagramm', tab: 'Klasse', en: 'Class Diagram',
-    nodes: ['class', 'iface', 'enum'], more: ['package', 'note'], edges: ['assoc', 'dirassoc', 'gen', 'real', 'agg', 'comp'], edgesMore: ['dep', 'aclink', 'noteLink'],
+    nodes: ['class', 'iface', 'enum', 'freetext'], more: ['package', 'note'], edges: ['assoc', 'dirassoc', 'gen', 'real', 'agg', 'comp'], edgesMore: ['dep', 'aclink', 'noteLink'],
     what: 'Ein Klassendiagramm zeigt die STRUKTUR: Klassen mit Attributen und Methoden und ihre Beziehungen (hat, besteht aus, ist ein).',
     why: 'Die Aufgabe beschreibt Dinge mit Eigenschaften (Attributen), Fähigkeiten (Methoden) und Beziehungen zueinander („hat“, „besteht aus“, „ist ein“, „beliebig viele“).',
     tips: ['Klassenname im Singular und groß: „Kunde“.', 'Attribute: Sichtbarkeit name: Typ, z. B. „- name: String“.', 'Methoden: + name(parameter): Rückgabetyp.', 'Das Symbol (Dreieck, Raute, Pfeilspitze) sitzt immer am ZIEL der Verbindung.', 'Multiplizitäten: 1, 0..1, 0..* (= *), 1..*.']
   },
   sequence: {
     name: 'Sequenzdiagramm', tab: 'Sequenz', en: 'Sequence Diagram',
-    nodes: ['lifelineActor', 'lifeline', 'activation', 'fragment'], more: ['destroy', 'note'], edges: ['sync', 'async', 'ret'], edgesMore: ['create', 'noteLink'],
+    nodes: ['lifelineActor', 'lifeline', 'activation', 'fragment', 'freetext'], more: ['destroy', 'note'], edges: ['sync', 'async', 'ret'], edgesMore: ['create', 'noteLink'],
     what: 'Ein Sequenzdiagramm zeigt, welche NACHRICHTEN sich mehrere Beteiligte in zeitlicher Reihenfolge (von oben nach unten) schicken.',
     why: 'Die Aufgabe beschreibt, welche Nachrichten sich mehrere Beteiligte in einer bestimmten zeitlichen Reihenfolge schicken (wer fragt wen, wer antwortet).',
     tips: ['Oben die Beteiligten nebeneinander, darunter ihre Lebenslinien.', 'Die Zeit läuft von oben nach unten.', 'Synchron: gefüllte Spitze. Antwort: gestrichelt.', 'Asynchron: offene Spitze – der Sender wartet nicht.', 'Nachrichten mit der Maus nach oben/unten ziehen, um die Reihenfolge zu ändern.']
   },
   state: {
     name: 'Zustandsdiagramm', tab: 'Zustand', en: 'State Machine Diagram',
-    nodes: ['start', 'end', 'state', 'decision'], more: ['compstate', 'history', 'deephistory', 'junction', 'bar', 'entrypoint', 'exitpoint', 'terminate', 'note'], edges: ['transition'], edgesMore: ['noteLink'],
+    nodes: ['start', 'end', 'state', 'decision', 'freetext'], more: ['compstate', 'history', 'deephistory', 'junction', 'bar', 'entrypoint', 'exitpoint', 'terminate', 'note'], edges: ['transition'], edgesMore: ['noteLink'],
     what: 'Ein Zustandsdiagramm zeigt die ZUSTÄNDE eines einzelnen Objekts und welche Ereignisse einen Wechsel auslösen.',
     why: 'Die Aufgabe beschreibt die Zustände EINES Objekts (z. B. „an/aus“, „offen/bezahlt/versendet“) und durch welche Ereignisse es von einem Zustand in den nächsten wechselt.',
     tips: ['Zustände beschreiben, wie etwas IST: „Offen“, „Bezahlt“, „Gesperrt“.', 'Übergänge beschriften: Ereignis [Bedingung] / Aktion.', 'Ein Übergang darf zum selben Zustand zurückführen (Selbstübergang).', 'Ein Endzustand ist nur nötig, wenn der Lebenszyklus wirklich endet.']
@@ -248,6 +285,16 @@ function edgePoints(dg, e, depth = 0) {
     return [borderPoint(dg, a, q0), q0];
   }
   const a = nodeOf(dg, e.from), b = nodeOf(dg, e.to);
+  // Freier Pfeil (wie in Zeichenprogrammen): ein oder beide Enden hängen an keinem Element, sondern an einem Punkt (a0 / a1)
+  if ((!a && e.a0) || (!b && e.a1)) {
+    if ((!a && !e.a0) || (!b && !e.a1)) return null;
+    const pts = (e.pts || []).map(p => ({ x: p.x, y: p.y }));
+    const lose0 = a ? null : { x: e.a0.x, y: e.a0.y }, lose1 = b ? null : { x: e.a1.x, y: e.a1.y };
+    const fix = (n, an) => { const g = geom(dg, n); return borderPoint(dg, n, { x: g.x + an.x * g.w, y: g.y + an.y * g.h }); };
+    const p0 = lose0 || (e.fa ? fix(a, e.fa) : borderPoint(dg, a, pts[0] || lose1));
+    const pn = lose1 || (e.ta ? fix(b, e.ta) : borderPoint(dg, b, pts[pts.length - 1] || lose0));
+    return [p0, ...pts, pn];
+  }
   if (!a || !b) return null;
   if (EK[e.kind] && EK[e.kind].msg) return msgPoints(dg, e, a, b);
   if (a === b) return selfLoop(geom(dg, a));
@@ -351,12 +398,18 @@ function labelSvg(lines, pos, size = 12.5) {
 function multSvg(text, end, prev, side = 1) {
   const dx = prev.x - end.x, dy = prev.y - end.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
   const px = -uy * side, py = ux * side;
-  const x = end.x + ux * 22 + px * 13, y = end.y + uy * 22 + py * 13;
-  return labelSvg([text], { x, y, anchor: 'middle', v: 'mid' }, 12.5);
+  // gleiche Schriftgröße wie die Texte in den Elementen (14 px), damit die Angabe gut lesbar ist
+  const x = end.x + ux * 24 + px * 15, y = end.y + uy * 24 + py * 15;
+  return labelSvg([text], { x, y, anchor: 'middle', v: 'mid' }, 14);
 }
 
 /* ---------- Elemente zeichnen ---------- */
 function svgNode(dg, n, o = {}) {
+  if (!hatTextformat(n.stil)) return svgNodeRoh(dg, n, o);
+  const g = geom(dg, n); TXT = { ...n.stil, x0: g.x, x1: g.x + g.w };
+  try { return svgNodeRoh(dg, n, o); } finally { TXT = null; }
+}
+function svgNodeRoh(dg, n, o = {}) {
   const g = geom(dg, n), x = g.x, y = g.y, w = g.w, h = g.h, cx = x + w / 2, cy = y + h / 2;
   let s = '';
   switch (n.kind) {
@@ -378,6 +431,13 @@ function svgNode(dg, n, o = {}) {
       if (n.text) s += svgText(wrapText(n.text, w * 0.62, 11), cx, cy, 11);
       break;
     case 'bar': s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" class="fill-ink"/><rect x="${x - 3}" y="${y - 5}" width="${w + 6}" height="${h + 10}" class="hit"/>`; break;
+    case 'freetext': {
+      // Freier Text ohne Rahmen; leer = gestrichelter Rahmen, damit man ihn wiederfindet
+      s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" class="hit"/>`;
+      if (n.text && n.text.trim()) s += svgText(wrapText(n.text, w - 4, 14), x + w / 2, y + h / 2, 14);
+      else s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" class="frame" stroke-dasharray="4 3" opacity=".5"/>`;
+      break;
+    }
     case 'note': {
       const f = 14;
       s = `<path d="M${x} ${y} H${x + w - f} L${x + w} ${y + f} V${y + h} H${x} Z" class="shape note"/><path d="M${x + w - f} ${y} V${y + f} H${x + w}" class="sline"/>` +
@@ -475,7 +535,7 @@ function svgNode(dg, n, o = {}) {
   }
   const cls = ['node', 'k-' + n.kind];
   if (o.mark) cls.push('mark-' + o.mark);
-  return `<g class="${cls.join(' ')}" data-nid="${esc(n.id)}">${s}</g>`;
+  return `<g class="${cls.join(' ')}" data-nid="${esc(n.id)}"${stilAttr(n.stil)}>${s}</g>`;
 }
 
 function pathD(pts) { return 'M' + pts.map(p => r1(p.x) + ' ' + r1(p.y)).join(' L'); }
@@ -491,7 +551,12 @@ function svgEdge(dg, e, o = {}) {
   // Jede Beschriftung liegt in einer eigenen Gruppe, damit man sie einzeln verschieben kann (Verschiebung in e.off)
   const off = k => (e.off && e.off[k]) || { x: 0, y: 0 };
   const lab = (k, svgText) => { const o = off(k); return `<g class="elab" data-lab="${k}"${o.x || o.y ? ` transform="translate(${r1(o.x)} ${r1(o.y)})"` : ''}>${svgText}</g>`; };
-  if (lines.length) s += lab('lab', labelSvg(lines, labelPos(pts, !!K.msg, e.from === e.to)));
+  if (lines.length) s += lab('lab', labelSvg(lines, labelPos(pts, !!K.msg, (!!e.from && e.from === e.to))));
+  // Aktivitätsdiagramm: freie Angabe an den Pfeil-Enden (z. B. 1 oder n), wie im Klassendiagramm
+  if (dg.type === 'activity') {
+    if (e.sm && String(e.sm).trim()) s += lab('sm', multSvg(e.sm, pts[0], pts[1]));
+    if (e.tm && String(e.tm).trim()) s += lab('tm', multSvg(e.tm, pts[pts.length - 1], pts[pts.length - 2]));
+  }
   if (K.mult && dg.type === 'class') {
     if (e.sm && String(e.sm).trim()) s += lab('sm', multSvg(e.sm, pts[0], pts[1]));
     if (e.tm && String(e.tm).trim()) s += lab('tm', multSvg(e.tm, pts[pts.length - 1], pts[pts.length - 2]));
@@ -501,7 +566,7 @@ function svgEdge(dg, e, o = {}) {
   const cls = ['edge'];
   if (o.sel) cls.push('sel');
   if (o.mark) cls.push('mark-' + o.mark);
-  return `<g class="${cls.join(' ')}" data-eid="${esc(e.id)}">${s}</g>`;
+  return `<g class="${cls.join(' ')}" data-eid="${esc(e.id)}"${stilAttr(e.stil)}>${s}</g>`;
 }
 
 /* Reihenfolge: Lebenslinien vor Aktivierungsbalken */
@@ -528,7 +593,7 @@ function bounds(dg) {
   for (const e of dg.edges) {
     const pts = edgePoints(dg, e); if (!pts) continue;
     pts.forEach(p => add(p.x, p.y));
-    if (e.label) { const o = (e.off && e.off.lab) || { x: 0, y: 0 }, l0 = labelPos(pts, !!EK[e.kind].msg, e.from === e.to), lp = { ...l0, x: l0.x + o.x, y: l0.y + o.y }; const w = tw(e.label, 12.5) + 10; add(lp.x - (lp.anchor === 'start' ? 0 : w / 2), lp.y - 22); add(lp.x + (lp.anchor === 'start' ? w : w / 2), lp.y + 8); }
+    if (e.label) { const o = (e.off && e.off.lab) || { x: 0, y: 0 }, l0 = labelPos(pts, !!EK[e.kind].msg, (!!e.from && e.from === e.to)), lp = { ...l0, x: l0.x + o.x, y: l0.y + o.y }; const w = tw(e.label, 12.5) + 10; add(lp.x - (lp.anchor === 'start' ? 0 : w / 2), lp.y - 22); add(lp.x + (lp.anchor === 'start' ? w : w / 2), lp.y + 8); }
   }
   if (x1 > x2) return { x: 0, y: 0, w: 400, h: 300 };
   return { x: x1 - 30, y: y1 - 40, w: x2 - x1 + 60, h: y2 - y1 + 70 };
@@ -544,6 +609,7 @@ function iconNode(kind) {
     merge: '<polygon points="22,2 34,14 22,26 10,14" class="i"/><path d="M4 6 L14 12 M4 22 L14 16 M34 14 H42" class="i"/>',
     bar: '<rect x="4" y="11" width="36" height="5" class="ik"/>',
     note: '<path d="M8 3 H29 L35 9 V25 H8 Z" class="i"/><path d="M29 3 V9 H35" class="i"/>',
+    freetext: '<text x="22" y="19" text-anchor="middle" font-size="12" font-family="Segoe UI,Arial,sans-serif" fill="#1d2433">Text</text>',
     actor: '<circle cx="22" cy="6" r="3.6" class="i"/><path d="M22 10 V18 M15 13 H29 M22 18 L17 26 M22 18 L27 26" class="i"/>',
     usecase: '<ellipse cx="22" cy="14" rx="18" ry="10" class="i"/>',
     system: '<rect x="4" y="2" width="36" height="24" class="i"/><path d="M14 7 H30" stroke="#1d2433" stroke-width="2"/>',

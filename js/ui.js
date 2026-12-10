@@ -12,12 +12,29 @@ function renderTabs() {
     `<button data-tab="mixed" class="${App.tab === 'mixed' ? 'on' : ''}" title="Du entscheidest selbst, welche Diagrammart passt">${ic('shuffle')} Gemischt<small>${cnt('mixed')}</small></button>` +
     `<button data-tab="custom" class="${App.tab === 'custom' ? 'on' : ''}" title="Eigene Aufgaben einfügen, z. B. aus alten IHK-Prüfungen">${ic('note')} Eigene<small>${Custom.list().length}</small></button>`;
 }
+/* Ein Aufgaben-Menü oben: Knopf mit der aktuellen Aufgabe, Klick öffnet die Liste aller Aufgaben des Reiters */
 function renderTaskSelect() {
-  const sv = solved(), list = tasksForTab(App.tab);
-  $('#taskSelect').innerHTML = list.map((t, i) => {
-    const name = t.placeholder ? t.title : App.tab === 'mixed' ? `Aufgabe ${i + 1}: ${t.title}` : `${i + 1}. ${t.title}`;
-    return `<option value="${t.id}"${t === App.task ? ' selected' : ''}>${esc(name)} (${LEVEL_NAME[t.level]})${sv[solvedKey(App.tab, t.id)] ? ' – gelöst' : ''}</option>`;
-  }).join('');
+  const sv = solved(), alle = tasksForTab(App.tab), t = App.task;
+  const nr = t ? alle.indexOf(t) + 1 : 0;
+  $('#taskMenuText').textContent = !t ? '' : t.placeholder ? t.title : `${nr}. ${t.title}`;
+  $('#taskMenuBtn').title = t && !t.placeholder ? `${nr}. ${t.title} – klicken, um eine andere Aufgabe zu wählen` : 'Aufgabe auswählen';
+  const list = alle.filter(x => !x.placeholder);
+  $('#taskMenuBtn').disabled = !list.length;
+  const fertig = list.filter(x => sv[solvedKey(App.tab, x.id)]).length;
+  $('#taskMenu').innerHTML = !list.length ? '' : `<div class="tpKopf">Alle Aufgaben <small>${fertig}/${list.length} gelöst</small></div><ol class="tlListe">` + list.map((x, i) => {
+    const ok = sv[solvedKey(App.tab, x.id)], on = x === t;
+    return `<li><button data-tid="${x.id}" class="${on ? 'on' : ''}${ok ? ' geloest' : ''}" title="${esc(x.title)}">` +
+      `<span class="tlNr">${ok ? ic('check') : i + 1}</span><span class="tlTitel">${esc(x.title)}</span>` +
+      (x.src ? '<span class="tlIhk" title="nach dem Muster einer IHK-Prüfungsaufgabe">IHK</span>' : '') +
+      `<span class="badge lv${x.level}">${LEVEL_NAME[x.level]}</span></button></li>`;
+  }).join('') + '</ol>';
+}
+function taskMenuAuf(auf) {
+  const m = $('#taskMenu'), b = $('#taskMenuBtn');
+  if (auf === undefined) auf = m.hidden;
+  if (auf && b.disabled) return;
+  m.hidden = !auf; b.setAttribute('aria-expanded', String(auf));
+  if (auf) { const akt = m.querySelector('.on') || m.querySelector('[data-tid]'); if (akt) { akt.scrollIntoView({ block: 'nearest' }); akt.focus(); } }
 }
 function renderTaskCard() {
   const t = App.task, mixed = isChoose();
@@ -29,7 +46,8 @@ function renderTaskCard() {
   }
   $('#taskBadges').innerHTML = t.placeholder ? '' : `<span class="badge lv${t.level}">${LEVEL_NAME[t.level]}</span> ` +
     `<span class="badge">${mixed && !App.editSol ? (App.diagType ? 'gewählt: ' + esc(TYPES[App.diagType].name) : 'Diagrammart: ?') : esc(TYPES[t.type].name)}</span>` +
-    (t.custom ? ' <span class="badge">eigene Aufgabe</span>' : '');
+    (t.custom ? ' <span class="badge">eigene Aufgabe</span>' : '') +
+    (t.src ? ` <span class="badge ihk" title="In eigenen Worten nach dem Muster einer IHK-Prüfungsaufgabe">nach ${esc(t.src)}</span>` : '');
   $('#taskTitle').textContent = t.title;
   $('#taskText').textContent = t.text;
   renderHints();
@@ -80,6 +98,7 @@ function loadDrawing() {
   const saved = App.diagType ? LS.get('draw.' + ctxKey()) : null;
   D = (saved && saved.type === App.diagType && Array.isArray(saved.nodes) && Array.isArray(saved.edges)) ? saved : newDiagram(App.diagType || 'activity');
   D.seq = Math.max(D.seq || 1, 1);
+  D.nodes.forEach(n => { if (n.kind === 'freetext') passeTextAn(n); });   // ältere, zu große Text-Rahmen anpassen
   App.undo = []; App.redo = []; App.sel = null; App.mode = 'select'; App.connectFrom = null; App.marks = null;
   ensureCanvasSize(); wrap.scrollTo(0, 0);
 }
@@ -112,7 +131,7 @@ function runCheck() {
   if (t.custom && !(t.solution && t.solution.nodes.length)) {
     showInfo('Noch keine Musterlösung', `<p>Für diese eigene Aufgabe hast du noch keine Musterlösung gezeichnet. Ohne Musterlösung weiß das Programm nicht, was richtig ist.</p>
       <p><b>Möglichkeit 1:</b> Klicke oben auf <b>„Musterlösung zeichnen“</b> und zeichne die Lösung einmal ab (z. B. aus den IHK-Lösungshinweisen). Danach kannst du die Aufgabe beliebig oft üben und kontrollieren lassen.</p>
-      <p><b>Möglichkeit 2:</b> Nutze <b>„Mit KI prüfen“</b> – die KI bewertet deine Zeichnung auch ohne Musterlösung (lokal mit Ollama oder über einen KI-Dienst – Einrichtung unter „KI“).</p>`);
+      <p><b>Möglichkeit 2:</b> Nutze <b>„Mit KI prüfen“</b> – die KI bewertet deine Zeichnung auch ohne Musterlösung (Einrichtung unter „KI“).</p>`);
     return;
   }
   if (isChoose() && App.diagType !== t.type) {
@@ -130,20 +149,28 @@ function showResult(R) {
   const max = R.items.length, sc = R.items.reduce((a, i) => a + (i.st === 'ok' ? 1 : i.st === 'part' ? 0.5 : 0), 0);
   const all = max > 0 && sc === max && !R.wrong.length, pct = max ? Math.round(sc / max * 100) : 0;
   const cls = all ? 'good' : pct >= 60 ? 'mid' : 'low';
-  const msg = all ? 'Sehr gut! Deine Zeichnung erfüllt alle hinterlegten Prüfregeln.' :
-    pct >= 60 ? 'Schon gut! Schau dir die Punkte unter „Fehlt oder falsch“ an.' : 'Da fehlt noch einiges. Nutze die Hinweise oder vergleiche mit der Musterlösung.';
+  const msg = all ? 'Super, alles richtig!' : pct >= 60 ? 'Schon gut! Nur noch ein paar Dinge.' : 'Mach Schritt für Schritt weiter.';
   const item = (st, text, ids) => `<div class="ritem ${st}" data-ids="${esc((ids || []).join(','))}"><span class="ic">${ic({ ok: 'check', bad: 'x', part: 'half', tip: 'info' }[st])}</span><span>${esc(text)}</span></div>`;
-  let h = `<div class="score ${cls}"><b>${fmt(sc)} von ${max} Prüfpunkten erfüllt</b>${R.wrong.length ? ` · <b>${R.wrong.length}</b> falsche/zusätzliche Verbindung(en)` : ''}<div class="bar"><i style="width:${pct}%"></i></div>${msg}</div>`;
-  const probs = R.items.filter(i => i.st !== 'ok');
-  if (probs.length || R.wrong.length) {
-    h += `<div class="rsec">Fehlt oder falsch</div>`;
-    h += probs.map(i => item(i.st, i.text, i.ids)).join('') + R.wrong.map(w => item('bad', w.text, w.ids)).join('');
+  const auf = (titel, inhalt) => `<details class="rmehr"><summary>${titel}</summary>${inhalt}</details>`;
+  let h = `<div class="score ${cls}"><b>${fmt(sc)} von ${max} geschafft</b><div class="bar"><i style="width:${pct}%"></i></div>${msg}</div>`;
+
+  // Folgefehler (Verbindung fehlt, weil ein Element fehlt) erst zeigen, wenn die Elemente da sind
+  const probs = [...R.items.filter(i => i.st !== 'ok' && !i.folge), ...R.wrong.map(w => ({ st: 'bad', text: w.text, ids: w.ids }))];
+  const folge = R.items.filter(i => i.folge);
+  if (probs.length) {
+    const ZEIGEN = 3;
+    h += `<div class="rsec">Als Nächstes</div>` + probs.slice(0, ZEIGEN).map(i => item(i.st, i.text, i.ids)).join('');
+    if (probs.length > ZEIGEN) h += auf(`${probs.length - ZEIGEN} weitere anzeigen`, probs.slice(ZEIGEN).map(i => item(i.st, i.text, i.ids)).join(''));
+    if (probs.some(i => i.fehlt)) h += `<p class="rhinweis">Schon gezeichnet? Dann beschrifte es wie in der Aufgabe.</p>`;
+  } else if (folge.length) {
+    h += `<div class="rsec">Als Nächstes</div>` + folge.slice(0, 3).map(i => item(i.st, i.text, i.ids)).join('');
   }
+  if (probs.length && folge.length) h += `<p class="rhinweis">Danach kommen noch ${folge.length} ${folge.length === 1 ? 'Verbindung' : 'Verbindungen'}.</p>`;
+
   const oks = R.items.filter(i => i.st === 'ok');
-  if (oks.length) h += `<div class="rsec">Schon richtig</div>` + oks.map(i => item('ok', i.text, i.ids)).join('');
-  if (R.tips.length) h += `<div class="rsec">Tipps (werden nicht bewertet)</div>` + R.tips.map(t => item('tip', t.text, t.ids)).join('');
-  h += `<p class="pdesc" style="margin-top:12px">Farben auf der Zeichenfläche: <b style="color:#16a34a">grün</b> = passt, <b style="color:#dc2626">rot</b> = falsch, <b style="color:#d97706">orange</b> = prüfen. Fahre mit der Maus über einen Punkt, um die zugehörigen Elemente lila hervorzuheben.</p>`;
-  h += disclaimerHtml();
+  if (oks.length) h += auf(`${ic('check')} ${oks.length} schon richtig`, oks.map(i => item('ok', i.text, i.ids)).join(''));
+  if (R.tips.length) h += auf(`${ic('info')} ${R.tips.length === 1 ? '1 Tipp' : R.tips.length + ' Tipps'}`, R.tips.map(t => item('tip', t.text, t.ids)).join(''));
+  h += auf('Wie prüft das Programm?', `<p class="pdesc">Auf der Zeichenfläche: <b style="color:#16a34a">grün</b> = richtig, <b style="color:#dc2626">rot</b> = falsch, <b style="color:#d97706">orange</b> = prüfen. Maus über einen Punkt = Element wird hervorgehoben.</p>` + disclaimerHtml());
   $('#rdBody').innerHTML = h;
   $('#resultDrawer').hidden = false;
   $('#rdBody').scrollTop = 0;
@@ -200,15 +227,18 @@ function openHelp() {
   <h3>So arbeitest du mit dem Programm</h3>
   <ol>
     <li><b>Diagrammart wählen:</b> oben über die Reiter. Unter „Gemischt“ entscheidest du selbst, welche Art passt.</li>
-    <li><b>Aufgabe lesen:</b> Wähle mit der Liste (oder ${ic('chev-left')} ${ic('chev-right')}) eine Aufgabe. Der Aufgabentext und deine Hinweise stehen rechts oben in der Infoleiste (mit ${ic('chev-up')} ein-/ausblenden). Überlege zuerst selbst, welche Elemente du brauchst.</li>
+    <li><b>Aufgabe lesen:</b> Klicke oben links auf den Namen der Aufgabe – dann siehst du alle Aufgaben mit Schwierigkeit und ob sie schon gelöst sind (oder blättere mit ${ic('chev-left')} ${ic('chev-right')}). Der Aufgabentext und deine Hinweise stehen rechts oben in der Infoleiste (mit ${ic('chev-up')} ein-/ausblenden). Überlege zuerst selbst, welche Elemente du brauchst.</li>
     <li><b>Elemente einfügen:</b> Ziehe ein Element aus der linken Leiste auf die Zeichenfläche – oder klicke es einfach an.</li>
     <li><b>Text ändern:</b> Doppelklick auf das Element (bei Klassen direkt in den Bereich Name, Attribute oder Methoden). Oder rechts unter „Eigenschaften“. <span class="kbd">Eingabetaste</span> = fertig, <span class="kbd">Umschalt</span>+<span class="kbd">Eingabetaste</span> = neue Zeile, <span class="kbd">Esc</span> = abbrechen.</li>
     <li><b>Verschieben und Größe:</b> Element mit der Maus ziehen. An den blauen Ecken die Größe ändern, an den Seitenmitten nur die Breite oder nur die Höhe.</li>
-    <li><b>Verbinden:</b> Links eine Verbindungsart anklicken → mit gedrückter Maustaste vom Start-Element zum Ziel-Element ziehen (oder beide nacheinander anklicken). Du kannst das Werkzeug auch direkt aus der Leiste auf das Start-Element ziehen. Bei Aggregation und Komposition ziehst du <b>vom Teil zum Ganzen</b>, die Raute landet am Ganzen. Der Modus bleibt aktiv, bis du <span class="kbd">Esc</span> drückst. <i>Oder schneller:</i> Element anklicken. An allen vier Seiten erscheinen runde Pfeile. Pfeil bis zum Ziel <b>ziehen</b> = Verbindung (an einem blauen Punkt am Ziel loslassen = genau dort andocken). Pfeil nur <b>anklicken</b> = neues Element in diese Richtung, schon verbunden. Im Sequenzdiagramm gibt es stattdessen den blauen runden Knopf mit ${ic('plus')}.</li>
-    <li><b>Pfeile bearbeiten:</b> Pfeil anklicken. Über dem Pfeil erscheint eine kleine Leiste: Art, ${ic('swap')} Richtung umkehren, ${ic('corner')} rechtwinklig, ${ic('text')} Beschriftung, ${ic('x')} Löschen. Pfeil ziehen = Knick einfügen (rastet waagerecht/senkrecht ein). Doppelklick auf einen Knickpunkt = Knick entfernen. Runden Endpunkt auf ein anderes Element ziehen = umhängen, an eine Stelle am Rand ziehen = dort andocken, Doppelklick darauf = wieder automatisch. Beschriftungen und Multiplizitäten kannst du anfassen und verschieben. Verbundene Pfeile wandern mit, wenn du ein Element bewegst.</li>
+    <li><b>Verbinden:</b> Einen Pfeil wie ein Element aus der linken Leiste auf die Zeichenfläche <b>ziehen</b> (oder anklicken). Dann seine beiden Enden (blaue Punkte) auf die Elemente ziehen. Ein Ende auf freier Fläche loslassen = es bleibt dort lose. Bei Aggregation und Komposition gehört der Anfang <b>an das Teil</b>, das Ende <b>an das Ganze</b> (dort sitzt die Raute). Im Sequenzdiagramm: Nachricht anklicken, dann vom Sender zum Empfänger ziehen. <i>Oder schneller:</i> Element anklicken. An allen vier Seiten erscheinen runde Pfeile. Pfeil bis zum Ziel <b>ziehen</b> = Verbindung (an einem blauen Punkt am Ziel loslassen = genau dort andocken). Pfeil nur <b>anklicken</b> = neues Element in diese Richtung, schon verbunden. Im Sequenzdiagramm gibt es stattdessen den blauen runden Knopf mit ${ic('plus')}.</li>
+    <li><b>Pfeile bearbeiten:</b> Pfeil anklicken. Über dem Pfeil erscheint eine kleine Leiste: Art, ${ic('swap')} Richtung umkehren, ${ic('corner')} rechtwinklig, ${ic('text')} Beschriftung, ${ic('x')} Löschen. Pfeil ziehen = Knick einfügen (rastet waagerecht/senkrecht ein). Doppelklick auf einen Knickpunkt = Knick entfernen. Runden Endpunkt auf ein anderes Element ziehen = umhängen, an eine Stelle am Rand ziehen = dort andocken, Doppelklick darauf = wieder automatisch. Beschriftungen und Multiplizitäten kannst du anfassen und verschieben. <b>Doppelklick direkt an einem Pfeil-Ende</b> = dort etwas hinschreiben, z. B. <b>1</b> oder <b>n</b> (im Aktivitäts- und Klassendiagramm). Verbundene Pfeile wandern mit, wenn du ein Element bewegst.</li>
     <li><b>Sequenzdiagramm:</b> Nachrichten am blauen Quadrat nach oben/unten ziehen oder rechts „${ic('chev-up')} früher“ / „${ic('chev-down')} später“ benutzen.</li>
-    <li><b>Löschen:</b> <span class="kbd">Entf</span> oder „Löschen“. <b>Rückgängig:</b> <span class="kbd">Strg</span>+<span class="kbd">Z</span>, wiederholen: <span class="kbd">Strg</span>+<span class="kbd">Y</span>.</li>
-    <li><b>Ansicht:</b> Freie Fläche ziehen = verschieben. <span class="kbd">Strg</span> + Mausrad = vergrößern/verkleinern. „Alles“ zeigt die ganze Zeichnung. Mit „Dunkel“ oben rechts wechselst du zum dunklen Aussehen, mit „Hell“ wieder zurück. <b>Seitenleisten:</b> Den schmalen Rand mit ${ic('grip')} neben einer Leiste ziehen = breiter/schmaler, Doppelklick darauf = Standardbreite. Das Leisten-Symbol oben in jeder Leiste klappt sie zu und wieder auf.</li>
+    <li><b>Löschen:</b> <span class="kbd">Entf</span> oder der Mülleimer oben; „Mülleimer + Alles“ leert die ganze Zeichnung. <b>Rückgängig:</b> <span class="kbd">Strg</span>+<span class="kbd">Z</span>, wiederholen: <span class="kbd">Strg</span>+<span class="kbd">Y</span>.</li>
+    <li><b>Mehrere markieren:</b> Auf freier Fläche einen Rahmen aufziehen – alle Elemente darin werden markiert. <span class="kbd">Umschalt</span> + Klick = einzelne dazunehmen/herausnehmen, <span class="kbd">Strg</span>+<span class="kbd">A</span> = alles. Dann eins davon ziehen oder die <span class="kbd">Pfeiltasten</span> benutzen = alle zusammen verschieben, <span class="kbd">Entf</span> = alle löschen.</li>
+    <li><b>Farbe und Text:</b> Element(e) oder Pfeil markieren, dann links im Menü „Farbe“ oben umschalten: <b>Füllung</b> (Hintergrund des Elements), <b>Linie</b> (Farbe und Dicke von Rahmen bzw. Pfeil) oder <b>Text</b> (fett, kursiv, unterstrichen, Ausrichtung, Schriftgröße in px, Schriftfarbe). Farbfeld anklicken = einfärben, das rot durchgestrichene Feld = zurück zum Standard. Ohne eigene Schriftfarbe passt sich der Text automatisch an. Farben und Schrift werden bei der Kontrolle nicht bewertet.</li>
+    <li><b>Freier Text:</b> Das Element „Text“ links setzt du überall hin, z. B. für <b>1</b>, <b>n</b> oder eine kurze Erklärung. Doppelklick = schreiben. Es wird bei der Kontrolle nicht bewertet.</li>
+    <li><b>Ansicht:</b> <span class="kbd">Leertaste</span> gedrückt halten und ziehen (oder mit der mittleren Maustaste ziehen) = verschieben. <span class="kbd">Strg</span> + Mausrad = vergrößern/verkleinern. „Alles“ zeigt die ganze Zeichnung. Mit „Dunkel“ oben rechts wechselst du zum dunklen Aussehen, mit „Hell“ wieder zurück. <b>Seitenleisten:</b> Den schmalen Rand mit ${ic('grip')} neben einer Leiste ziehen = breiter/schmaler, Doppelklick darauf = Standardbreite. Das Leisten-Symbol oben in jeder Leiste klappt sie zu und wieder auf.</li>
     <li><b>Hinweis</b> zeigt Schritt für Schritt einen Tipp, ohne die ganze Lösung zu verraten. <b>Lösung prüfen</b> prüft deine Zeichnung. <b>Lösung anzeigen</b> öffnet die Musterlösung neben deiner Zeichnung.</li>
   </ol>
   <p>Deine Zeichnungen werden <b>automatisch gespeichert</b> (auf diesem PC). Gelöste Aufgaben werden in der Liste als „gelöst“ markiert.</p>
@@ -226,7 +256,7 @@ function openHelp() {
     <li><b>Komplette Sicherung:</b> alle Zeichnungen, eigenen Aufgaben und dein Fortschritt in einer Datei. Auf einem anderen PC mit „Datei öffnen“ laden.</li>
   </ul>
   <h3>Mit KI prüfen (freiwillig)</h3>
-  <p>„Mit KI prüfen“ lässt deine Zeichnung zusätzlich von einer KI bewerten – auch wenn deine Lösung anders aussieht als die Musterlösung. Unter „KI“ wählst du: <b>lokal auf deinem PC</b> mit Ollama (kostenlos, ohne Konto), <b>einen anderen KI-Dienst</b> mit Zugangsschlüssel oder Benutzername und Passwort, oder <b>Claude</b> (kostenpflichtig). Ohne KI funktioniert alles andere wie gewohnt. KI-Rückmeldungen können Fehler enthalten.</p>
+  <p>„Mit KI prüfen“ lässt deine Zeichnung zusätzlich von einer KI bewerten – auch wenn deine Lösung anders aussieht als die Musterlösung. Unter „KI“ wählst du: <b>Aus</b> (Standard), <b>Lokal</b> (eine KI auf deinem PC) oder <b>Eigener Dienst</b> (Server-Adresse mit API-Schlüssel, Benutzername oder E-Mail-Adresse). Die Einrichtung steht im Ordner <code>lokale-ki</code> in der Datei README.md. Ohne KI funktioniert alles andere wie gewohnt. KI-Rückmeldungen können Fehler enthalten.</p>
   <h3>Spickzettel: ${esc(T.name)}</h3>
   <table>${rows}</table>
   <h3>So prüft das Programm</h3>
@@ -237,7 +267,21 @@ function closeModal() { $('#modal').hidden = true; }
 
 /* ---------- Knöpfe ---------- */
 $('#typeTabs').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) openTask(b.dataset.tab, LS.get('last.' + b.dataset.tab)); });
-$('#taskSelect').addEventListener('change', ev => openTask(App.tab, ev.target.value));
+$('#taskMenuBtn').addEventListener('click', ev => { ev.stopPropagation(); taskMenuAuf(); });
+$('#taskMenu').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-tid]'); if (!b) return;
+  taskMenuAuf(false); $('#taskMenuBtn').focus();
+  if (!App.task || b.dataset.tid !== App.task.id) openTask(App.tab, b.dataset.tid);
+});
+$('#taskMenu').addEventListener('keydown', ev => {
+  const knoepfe = [...$('#taskMenu').querySelectorAll('[data-tid]')], i = knoepfe.indexOf(document.activeElement);
+  if (ev.key === 'Escape') { ev.preventDefault(); taskMenuAuf(false); $('#taskMenuBtn').focus(); }
+  else if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); const n = knoepfe[(i + (ev.key === 'ArrowDown' ? 1 : -1) + knoepfe.length) % knoepfe.length]; if (n) n.focus(); }
+  else if (ev.key === 'Home' || ev.key === 'End') { ev.preventDefault(); (ev.key === 'Home' ? knoepfe[0] : knoepfe[knoepfe.length - 1]).focus(); }
+  else if (ev.key === 'Tab') taskMenuAuf(false);
+});
+$('#taskMenuBtn').addEventListener('keydown', ev => { if (ev.key === 'ArrowDown') { ev.preventDefault(); taskMenuAuf(true); } });
+document.addEventListener('click', ev => { if (!$('#taskMenu').hidden && !ev.target.closest('.taskMenu')) taskMenuAuf(false); });
 const stepTask = d => { const l = tasksForTab(App.tab), i = l.indexOf(App.task); openTask(App.tab, l[(i + d + l.length) % l.length].id); };
 $('#btnPrev').onclick = () => stepTask(-1);
 $('#btnNext').onclick = () => stepTask(1);
@@ -269,6 +313,19 @@ $('#btnSelectMode').onclick = () => { if (App.mode === 'connect') endConnectMode
 $('#btnUndo').onclick = undo;
 $('#btnRedo').onclick = redo;
 $('#btnZoomIn').onclick = () => setZoom(App.zoom * 1.2);
+// Zoom selbst eingeben: z. B. 150 oder 150 % – Eingabetaste übernimmt, Esc bricht ab
+const zoomFeld = $('#zoomLabel');
+zoomFeld.addEventListener('focus', () => zoomFeld.select());
+function zoomUebernehmen() {
+  const v = parseFloat(zoomFeld.value.replace(',', '.').replace('%', ''));
+  if (!isNaN(v) && v > 0) setZoom(v / 100);
+  zoomFeld.value = Math.round(App.zoom * 100) + '%';   // auf erlaubten Bereich (30–200 %) begrenzt
+}
+zoomFeld.addEventListener('keydown', ev => {
+  if (ev.key === 'Enter') { ev.preventDefault(); zoomUebernehmen(); zoomFeld.blur(); }
+  if (ev.key === 'Escape') { ev.preventDefault(); zoomFeld.value = Math.round(App.zoom * 100) + '%'; zoomFeld.blur(); }
+});
+zoomFeld.addEventListener('change', zoomUebernehmen);
 $('#btnZoomOut').onclick = () => setZoom(App.zoom / 1.2);
 $('#btnFit').onclick = zoomFit;
 $('#btnDelete').onclick = deleteSelection;

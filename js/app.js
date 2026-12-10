@@ -41,7 +41,8 @@ function redo() {
   App.undo.push(JSON.stringify(D)); D = JSON.parse(App.redo.pop()); afterHistory();
 }
 function afterHistory() {
-  if (App.sel && !(App.sel.node ? byId(App.sel.node) : edgeById(App.sel.edge))) App.sel = null;
+  if (App.sel && App.sel.nodes) App.sel = normSel(App.sel.nodes.filter(byId));
+  else if (App.sel && !(App.sel.node ? byId(App.sel.node) : edgeById(App.sel.edge))) App.sel = null;
   App.marks = null; render(); renderProps(); persistSoon();
 }
 
@@ -56,6 +57,145 @@ function persistNow() {
 }
 window.addEventListener('beforeunload', persistNow);
 
+/* ---------- Farben-Menü (links oben): Füllung, Linie und Text der markierten Elemente/Pfeile ---------- */
+const hslHex = (h, s, l) => {
+  s /= 100; l /= 100;
+  const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  return '#' + [f(0), f(8), f(4)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
+};
+// Farbfelder (kompakt): 1 Reihe Grau, dann jede Farbe in 5 Stufen von hell nach dunkel
+const FARBFELDER = (() => {
+  const toene = [0, 30, 55, 120, 180, 215, 265, 320];   // Rot, Orange, Gelb, Grün, Türkis, Blau, Lila, Pink
+  const grau = Array.from({ length: 8 }, (_, i) => { const v = Math.round(255 * (1 - i / 7)).toString(16).padStart(2, '0'); return '#' + v + v + v; });
+  return { grau, reihen: [85, 68, 52, 38, 24].map(l => toene.map(t => hslHex(t, 80, l))) };
+})();
+function stilZiele() {
+  if (!App.diagType || !D || !App.sel) return [];
+  if (App.sel.edge) { const e = edgeById(App.sel.edge); return e ? [e] : []; }
+  return selNodes().map(byId).filter(Boolean);
+}
+let stilSchluessel = '';
+function stilPanel() {
+  const p = $('#stilPanel'); if (!p) return;   // schmale Leiste: kein Farben-Menü
+  const ziele = stilZiele();
+  const nurPfeile = ziele.length > 0 && ziele.every(o => o.from !== undefined);
+  // Ein Farbraster für beides: oben umschalten zwischen „Hintergrund“ (Innenfarbe) und „Linie“ (Rand bzw. Pfeil)
+  const gemerkt = LS.get('stilTab'), zu = !!LS.get('stilZu'), tab = nurPfeile ? 'l' : (gemerkt === 'l' || gemerkt === 't' ? gemerkt : 'f');
+  const key = JSON.stringify([ziele.map(o => o.id + JSON.stringify(o.stil || {})), zu, tab]);
+  if (key === stilSchluessel) return;   // nur neu aufbauen, wenn sich etwas geändert hat
+  stilSchluessel = key;
+  // Immer sichtbar; ohne Markierung abgeblendet
+  p.hidden = false; p.classList.toggle('leer', !ziele.length);
+  const was = !ziele.length ? '' : ziele.length > 1 ? ziele.length + ' Elemente' : nurPfeile ? 'Pfeil' : nkName(ziele[0].kind, D.type);
+  let h = `<button class="stKopf" id="stKopf" title="${zu ? 'Farben aufklappen' : 'Farben zuklappen'}">Farbe${was ? ' <small>' + esc(was) + '</small>' : ''}${ic(zu ? 'chev-down' : 'chev-up')}</button>`;
+  if (!zu) {
+    h += '<div class="stInhalt">';
+    // Umschalter
+    const TIPP = { f: 'Hintergrund: Innenfarbe des Elements', l: 'Farbe und Dicke von Rahmen bzw. Pfeil', t: 'Schrift: fett, kursiv, Größe, Ausrichtung, Farbe' };
+    h += '<div class="stTabs" role="tablist">' + (nurPfeile ? [['l', 'Linie']] : [['f', 'Füllung'], ['l', 'Linie'], ['t', 'Text']]).map(([k, n]) =>
+      `<button role="tab" data-st-tab="${k}" aria-selected="${tab === k}"${tab === k ? ' class="an"' : ''} title="${TIPP[k]}">${n}</button>`).join('') + '</div>';
+    if (tab === 't') {
+      // Textformat (nur Elemente): B I U · links/mittig/rechts · Größe
+      const el = ziele.filter(o => o.from === undefined), alle = k => el.length > 0 && el.every(o => o.stil && o.stil[k]);
+      const ausr = new Set(el.map(o => (o.stil && o.stil.a) || 'c')), a = ausr.size === 1 ? [...ausr][0] : '';
+      const gw = new Set(el.map(o => (o.stil && istTextGroesse(o.stil.s)) ? o.stil.s : TEXT_STANDARD)), gr = gw.size === 1 ? [...gw][0] : null;
+      const knopf = (attr, wert, an, tipp, inhalt) => `<button ${attr}="${wert}"${an ? ' class="an"' : ''} title="${tipp}" aria-label="${tipp}" aria-pressed="${an}">${inhalt}</button>`;
+      h += '<div class="stFormat">' + knopf('data-tf', 'b', alle('b'), 'Fett', '<b>B</b>') + knopf('data-tf', 'i', alle('i'), 'Kursiv', '<i>I</i>') + knopf('data-tf', 'u', alle('u'), 'Unterstrichen', '<u>U</u>') +
+        '<span class="stTrenn"></span>' + knopf('data-ta', 'l', a === 'l', 'Linksbündig', ic('align-left')) + knopf('data-ta', 'c', a === 'c', 'Zentriert', ic('align-center')) + knopf('data-ta', 'r', a === 'r', 'Rechtsbündig', ic('align-right')) + '</div>';
+      h += `<div class="stDicke stGroesse"><span>Größe (px)</span><div class="stZahl"><button data-gschritt="-1" title="kleiner" aria-label="kleiner">−</button>` +
+        `<input id="stGroesseZahl" type="text" inputmode="decimal" value="${gr === null ? '' : String(gr).replace('.', ',')}" placeholder="–"${!el.length ? ' disabled' : ''} aria-label="Schriftgröße in px" title="Schriftgröße in px (8 bis 40)">` +
+        `<button data-gschritt="1" title="größer" aria-label="größer">+</button>` +
+        `<button class="stReset" data-groesse="0"${el.some(o => o.stil && istTextGroesse(o.stil.s)) ? '' : ' disabled'} title="Normale Größe (${TEXT_STANDARD} px)" aria-label="Normale Größe"></button></div></div>`;
+      h += '<div class="stLabel">Schriftfarbe</div>';
+    }
+    // aktuelle Farbe + Zurück-Symbol, darunter das Raster
+    const werte = new Set(ziele.map(o => (o.stil && o.stil[tab]) || ''));
+    const wert = werte.size === 1 ? [...werte][0] : null;   // null = verschiedene Farben
+    const eigen = ziele.some(o => o.stil && o.stil[tab]);
+    const feld = c => `<button data-st="${tab}" data-farbe="${c}" style="background:${c}"${wert === c ? ' class="an"' : ''} title="${c}"></button>`;
+    h += `<div class="stAktuell"><span class="feld"${wert ? ` style="background:${wert}"` : ''}></span>` +
+      `<span>${!ziele.length ? '–' : wert === null ? 'verschieden' : wert || 'Standard'}</span>` +
+      `<button class="stReset" data-st="${tab}" data-farbe=""${eigen ? '' : ' disabled'} title="Standardfarbe" aria-label="Standardfarbe"></button></div>` +
+      `<div class="stRaster">${FARBFELDER.grau.map(feld).join('')}<span class="luecke"></span>${FARBFELDER.reihen.flat().map(feld).join('')}</div>`;
+    // Dicke von Rahmen bzw. Pfeil als Zahl in px
+    const dw = new Set(ziele.map(o => (o.stil && istDicke(o.stil.d)) ? o.stil.d : DICKE_STANDARD)), dicke = dw.size === 1 ? [...dw][0] : null;
+    const dEigen = ziele.some(o => o.stil && istDicke(o.stil.d));
+    if (tab !== 't') h += `<div class="stDicke"><span>Dicke (px)</span><div class="stZahl"><button data-dschritt="-0.5" title="dünner" aria-label="dünner">−</button>` +
+      `<input id="stDickeZahl" type="text" inputmode="decimal" value="${dicke === null ? '' : String(dicke).replace('.', ',')}" placeholder="–"${!ziele.length ? ' disabled' : ''} aria-label="Dicke in px" title="Dicke in px (0,5 bis 10)">` +
+      `<button data-dschritt="0.5" title="dicker" aria-label="dicker">+</button>` +
+      `<button class="stReset" data-dicke="0"${dEigen ? '' : ' disabled'} title="Normale Dicke (${String(DICKE_STANDARD).replace('.', ',')} px)" aria-label="Normale Dicke"></button></div></div>`;
+    h += '</div>';
+  }
+  p.innerHTML = h;
+}
+// Die linke Leiste wird oft neu aufgebaut – deshalb hört die Leiste selbst auf Klicks im Farben-Menü
+$('#palette').addEventListener('click', ev => {
+  const b = ev.target.closest('#stilPanel button'); if (!b) return;
+  if (b.id === 'stKopf') { LS.set('stilZu', !LS.get('stilZu')); stilPanel(); return; }
+  if (b.dataset.stTab) { LS.set('stilTab', b.dataset.stTab); stilPanel(); return; }
+  if (b.dataset.st) setzeFarbe(b.dataset.st, b.dataset.farbe);
+  if (b.dataset.tf) { const k = b.dataset.tf, el = stilZiele().filter(o => o.from === undefined); setzeText(k, !(el.length && el.every(o => o.stil && o.stil[k]))); }
+  if (b.dataset.ta) setzeText('a', b.dataset.ta);
+  if (b.dataset.groesse !== undefined) setzeText('s', 0);
+  if (b.dataset.gschritt) {
+    const o = stilZiele().find(o => o.from === undefined), jetzt = o && o.stil && istTextGroesse(o.stil.s) ? o.stil.s : TEXT_STANDARD;
+    setzeText('s', Math.min(40, Math.max(8, Math.round(jetzt + +b.dataset.gschritt))));
+  }
+  if (b.dataset.dicke !== undefined) setzeDicke(0);
+  if (b.dataset.dschritt) {
+    // − / +: von der aktuellen Dicke (des ersten markierten) aus in 0,5-px-Schritten
+    const o = stilZiele()[0], jetzt = o && o.stil && istDicke(o.stil.d) ? o.stil.d : DICKE_STANDARD;
+    setzeDicke(Math.min(10, Math.max(0.5, Math.round((jetzt + +b.dataset.dschritt) * 2) / 2)));
+  }
+});
+// Zahl direkt eingetippt (übernommen mit Eingabetaste oder beim Verlassen des Felds)
+$('#palette').addEventListener('change', ev => {
+  if (ev.target.id === 'stGroesseZahl') {
+    const v = parseFloat(String(ev.target.value).replace(',', '.'));
+    if (!isNaN(v)) setzeText('s', Math.min(40, Math.max(8, Math.round(v))));
+    return;
+  }
+  if (ev.target.id !== 'stDickeZahl') return;
+  const v = parseFloat(String(ev.target.value).replace(',', '.'));
+  if (isNaN(v)) return;
+  setzeDicke(Math.min(10, Math.max(0.5, Math.round(v * 2) / 2)));
+});
+function setzeDicke(v) {
+  const ziele = stilZiele();
+  if (!ziele.length) { toast('Markiere zuerst ein Element oder einen Pfeil – dann bekommt es die Dicke.'); return; }
+  pushUndo();
+  for (const o of ziele) {
+    const st = Object.assign({}, o.stil);
+    if (istDicke(v) && v !== DICKE_STANDARD) st.d = v; else delete st.d;
+    if (Object.keys(st).length) o.stil = st; else delete o.stil;
+  }
+  render(); persistSoon();
+}
+function setzeText(k, v) {
+  const ziele = stilZiele().filter(o => o.from === undefined);
+  if (!ziele.length) { toast('Markiere zuerst ein Element – dann bekommt sein Text das Format.'); return; }
+  pushUndo();
+  for (const o of ziele) {
+    const st = Object.assign({}, o.stil);
+    const behalten = k === 's' ? istTextGroesse(v) && v !== TEXT_STANDARD : k === 'a' ? v === 'l' || v === 'r' : !!v;
+    if (behalten) st[k] = v; else delete st[k];
+    if (Object.keys(st).length) o.stil = st; else delete o.stil;
+    if (o.kind === 'freetext') passeTextAn(o);
+  }
+  render(); persistSoon();
+}
+function setzeFarbe(k, farbe) {
+  const ziele = stilZiele();
+  if (!ziele.length) { toast('Markiere zuerst ein Element oder einen Pfeil – dann bekommt es die Farbe.'); return; }
+  pushUndo();
+  for (const o of ziele) {
+    const st = Object.assign({}, o.stil);
+    if (istFarbe(farbe)) st[k] = farbe; else delete st[k];
+    if (Object.keys(st).length) o.stil = st; else delete o.stil;
+  }
+  render(); persistSoon();
+}
+
 /* ---------- Zeichnen ---------- */
 let rafPending = false;
 function scheduleRender() { if (!rafPending) { rafPending = true; requestAnimationFrame(() => { rafPending = false; render(); }); } }
@@ -66,11 +206,17 @@ function render() {
   if (D.type === 'sequence') { svg.appendChild(layNodes); svg.appendChild(layEdges); }
   else { svg.appendChild(layEdges); svg.appendChild(layNodes); }
   svg.appendChild(layUI);
+  // Wird gerade direkt im Element geschrieben, den gezeichneten Text ausblenden (das Eingabefeld zeigt ihn)
+  if (typeof edState !== 'undefined' && edState && edState.kind === 'node' && edState.verstecke) {
+    const g = layNodes.querySelector(`[data-nid="${CSS.escape(edState.id)}"]`); if (g) g.classList.add('wird-bearbeitet');
+  }
   layUI.innerHTML = svgUI();
-  $('#emptyHint').style.display = (D.nodes.length || !App.diagType) ? 'none' : 'block';
+  $('#emptyHint').style.display = (D.nodes.length || D.edges.length || !App.diagType) ? 'none' : 'block';
   $('#btnUndo').disabled = !App.undo.length; $('#btnRedo').disabled = !App.redo.length;
   $('#btnDelete').disabled = !App.sel;
+  $('#btnReset').disabled = !App.diagType || (!D.nodes.length && !D.edges.length);   // „Alles“ nur, wenn etwas da ist
   pfeilLeiste();
+  stilPanel();
 }
 /* Kleine Werkzeugleiste direkt über dem markierten Pfeil (Art, Richtung, rechtwinklig, Text, Löschen) */
 let pfeilLeisteSchluessel = '';
@@ -100,28 +246,50 @@ function pfeilLeiste() {
       else if (a === 'del') deleteSelection();
     });
   }
-  // Position: über der Mitte des Pfeils, in Bildschirmgröße unabhängig vom Zoom
+  // Position: bei waagerechten Pfeilen über der Mitte, bei senkrechten rechts neben der Mitte.
+  // So verdeckt die Leiste nie die Pfeil-Enden (dort kann man per Doppelklick z. B. 1 oder n schreiben).
   bar.hidden = false;
   const m = pointAt(pts, 0.5), c = toClient(m.x, m.y), r = wrap.getBoundingClientRect();
-  const x = c.x - r.left + wrap.scrollLeft - bar.offsetWidth / 2, y = c.y - r.top + wrap.scrollTop - bar.offsetHeight - 26;
+  const a0 = pts[0], a1 = pts[pts.length - 1], senkrecht = Math.abs(a1.y - a0.y) > Math.abs(a1.x - a0.x);
+  const x = c.x - r.left + wrap.scrollLeft + (senkrecht ? 26 : -bar.offsetWidth / 2);
+  const y = c.y - r.top + wrap.scrollTop + (senkrecht ? -bar.offsetHeight / 2 : -bar.offsetHeight - 26);
   bar.style.left = Math.max(wrap.scrollLeft + 4, x) + 'px'; bar.style.top = Math.max(wrap.scrollTop + 4, y) + 'px';
 }
-function canLink(n) { return !['system', 'fragment', 'activation', 'destroy', 'partition', 'actframe', 'package'].includes(n.kind); }
+function canLink(n) { return !['system', 'fragment', 'activation', 'destroy', 'partition', 'actframe', 'package', 'freetext'].includes(n.kind); }
 function svgUI() {
   const z = App.zoom, hs = 9 / z; let s = '';
   const sel = App.sel;
+  // Rahmen, der gerade mit der Maus aufgezogen wird
+  const dr = App.drag;
+  if (dr && dr.type === 'rubber' && dr.moved) {
+    s += `<rect class="rubber" x="${Math.min(dr.sp.x, dr.cur.x)}" y="${Math.min(dr.sp.y, dr.cur.y)}" width="${Math.abs(dr.cur.x - dr.sp.x)}" height="${Math.abs(dr.cur.y - dr.sp.y)}"/>`;
+  }
+  // Mehrere markierte Elemente: jedes bekommt einen gestrichelten Rahmen, dazu ein Rahmen um alle
+  if (sel && sel.nodes) {
+    const gs = sel.nodes.map(byId).filter(Boolean).map(n => geom(D, n));
+    gs.forEach(g => { s += `<rect x="${g.x - 4}" y="${g.y - 4}" width="${g.w + 8}" height="${g.h + 8}" class="selbox"/>`; });
+    if (gs.length) {
+      const x1 = Math.min(...gs.map(g => g.x)) - 10, y1 = Math.min(...gs.map(g => g.y)) - 10;
+      const x2 = Math.max(...gs.map(g => g.x + g.w)) + 10, y2 = Math.max(...gs.map(g => g.y + g.h)) + 10;
+      s += `<rect class="selbox alle" x="${x1}" y="${y1}" width="${x2 - x1}" height="${y2 - y1}"/>`;
+    }
+    return s;
+  }
   if (sel && sel.node) {
     const n = byId(sel.node);
     if (n) {
       const g = geom(D, n);
-      s += `<rect x="${g.x - 4}" y="${g.y - 4}" width="${g.w + 8}" height="${g.h + 8}" class="selbox"/>`;
-      const c = { nw: [g.x, g.y], ne: [g.x + g.w, g.y], sw: [g.x, g.y + g.h], se: [g.x + g.w, g.y + g.h] };
+      // Gestrichelter Rahmen eng um das Element, die runden Griffe sitzen genau auf diesem Rahmen
+      const a = (n.kind === 'freetext' ? 7 : 5) / z;
+      const x1 = g.x - a, y1 = g.y - a, x2 = g.x + g.w + a, y2 = g.y + g.h + a, mx = g.x + g.w / 2, my = g.y + g.h / 2;
+      s += `<rect x="${x1}" y="${y1}" width="${x2 - x1}" height="${y2 - y1}" class="selbox"/>`;
+      const c = { nw: [x1, y1], ne: [x2, y1], se: [x2, y2], sw: [x1, y2] };
       // Griffe an den Seitenmitten (nicht bei Elementen, die immer quadratisch/rund bleiben)
-      if (!['start', 'end', 'actor', 'lifeline', 'lifelineActor'].includes(n.kind)) Object.assign(c, { n: [g.x + g.w / 2, g.y], s: [g.x + g.w / 2, g.y + g.h], w: [g.x, g.y + g.h / 2], e: [g.x + g.w, g.y + g.h / 2] });
-      for (const k in c) s += `<rect class="handle h-${k}" data-h="${k}" x="${c[k][0] - hs / 2}" y="${c[k][1] - hs / 2}" width="${hs}" height="${hs}"/>`;
+      if (!['start', 'end', 'actor', 'lifeline', 'lifelineActor'].includes(n.kind)) Object.assign(c, { n: [mx, y1], e: [x2, my], s: [mx, y2], w: [x1, my] });
+      for (const k in c) s += `<circle class="handle rund h-${k}" data-h="${k}" cx="${c[k][0]}" cy="${c[k][1]}" r="${4.5 / z}"/>`;
       if (canLink(n) && App.mode === 'select' && D.type !== 'sequence' && !App.drag) {
         // Pfeil-Knöpfe an allen vier Seiten: ziehen = Verbindung, klicken = neues verbundenes Element
-        const a = 24 / z, r = 10 / z, k = 4 / z, cx = g.x + g.w / 2, cy = g.y + g.h / 2;
+        const a = 36 / z, r = 10 / z, k = 4 / z, cx = g.x + g.w / 2, cy = g.y + g.h / 2;
         const pos = { n: [cx, g.y - a, 0, -1], s: [cx, g.y + g.h + a, 0, 1], w: [g.x - a, cy, -1, 0], e: [g.x + g.w + a, cy, 1, 0] };
         const tipp = quickKind(n) ? 'Ziehen = Verbindung zu einem Element zeichnen · Klicken = neues verbundenes Element in diese Richtung' : 'Ziehen = Verbindung zu einem Element zeichnen';
         for (const d in pos) {
@@ -138,7 +306,7 @@ function svgUI() {
   if (sel && sel.edge) {
     const e = edgeById(sel.edge), pts = e && edgePoints(D, e);
     if (pts) {
-      const R = 6.5 / z, last = pts[pts.length - 1], frei = !EK[e.kind].msg && e.from !== e.to && e.kind !== 'aclink';
+      const R = 6.5 / z, last = pts[pts.length - 1], frei = !EK[e.kind].msg && !(e.from && e.from === e.to) && e.kind !== 'aclink';
       const tip = (wer, fest) => frei
         ? `${wer} ziehen: auf ein anderes Element = umhängen, an eine andere Stelle am Rand = Andockpunkt festlegen.${fest ? ' Doppelklick = wieder automatisch andocken.' : ''}`
         : `${wer} an ein anderes Element ziehen`;
@@ -147,7 +315,7 @@ function svgUI() {
       if (EK[e.kind].msg) {
         const mx = (pts[0].x + pts[1].x) / 2, my = pts[0].y, a = 7 / z;
         s += `<rect class="msghandle" data-h="msgy" x="${mx - a}" y="${my - a}" width="${2 * a}" height="${2 * a}" rx="${2 / z}"><title>Nach oben/unten ziehen = Reihenfolge ändern</title></rect>`;
-      } else if (e.from !== e.to && e.kind !== 'aclink') {
+      } else if (!(e.from && e.from === e.to) && e.kind !== 'aclink') {
         (e.pts || []).forEach((p, i) => { s += `<rect class="wphandle" data-h="wp${i}" x="${p.x - hs / 2}" y="${p.y - hs / 2}" width="${hs}" height="${hs}"><title>Knickpunkt ziehen – Doppelklick entfernt ihn</title></rect>`; });
         for (let i = 0; i < pts.length - 1; i++) {
           const mx = (pts[i].x + pts[i + 1].x) / 2, my = (pts[i].y + pts[i + 1].y) / 2;
@@ -165,7 +333,7 @@ function svgUI() {
     if (d.over) {
       const g = geom(D, d.over); s += `<rect x="${g.x - 5}" y="${g.y - 5}" width="${g.w + 10}" height="${g.h + 10}" rx="6" class="overbox"/>`;
       // Andockpunkte an den Seitenmitten zeigen (nicht bei Nachrichten im Sequenzdiagramm)
-      if (d.ports) for (const [fx, fy] of PORTS) {
+      if (d.ports) for (const [fx, fy] of portsVon(d.over)) {
         const x = g.x + fx * g.w, y = g.y + fy * g.h, an = d.anker && d.anker.x === fx && d.anker.y === fy;
         s += `<circle class="port${an ? ' an' : ''}" cx="${x}" cy="${y}" r="${(an ? 6 : 4.5) / z}"/>`;
       }
@@ -185,7 +353,7 @@ function ensureCanvasSize() {
 function applyZoom() {
   svg.setAttribute('viewBox', `0 0 ${App.W} ${App.H}`);
   svg.setAttribute('width', App.W * App.zoom); svg.setAttribute('height', App.H * App.zoom);
-  $('#zoomLabel').textContent = Math.round(App.zoom * 100) + '%';
+  $('#zoomLabel').value = Math.round(App.zoom * 100) + '%';
 }
 function setZoom(z, cx, cy) {
   z = clamp(Math.round(z * 100) / 100, 0.3, 2);
@@ -253,7 +421,7 @@ function addNode(kind, cx, cy, fromClick) {
   D.nodes.push(n);
   if (ATTACHED.includes(kind)) snapActivation(n);
   App.sel = { node: n.id }; ensureCanvasSize(); render(); renderProps(); persistSoon();
-  if (['action', 'state', 'usecase', 'actor', 'class', 'iface', 'enum', 'lifeline', 'lifelineActor', 'note', 'system', 'objnode', 'sendsig', 'acceptev', 'timeev', 'partition', 'actframe', 'compstate', 'package'].includes(kind)) {
+  if (['action', 'state', 'usecase', 'actor', 'class', 'iface', 'enum', 'lifeline', 'lifelineActor', 'note', 'freetext', 'system', 'objnode', 'sendsig', 'acceptev', 'timeev', 'partition', 'actframe', 'compstate', 'package'].includes(kind)) {
     openEditor(n, null);
   }
   return n;
@@ -276,6 +444,7 @@ function edgeProblem(kind, a, b) {
     return null;
   }
   if (ks.includes('note')) return { block: true, msg: 'Notizen verbindest du mit der „Notiz-Verbindung“ (gestrichelte Linie).' };
+  if (ks.includes('freetext')) return { block: true, msg: 'Ein freier Text wird nicht verbunden. Setze ihn einfach neben das Element oder den Pfeil.' };
   if (ks.includes('system')) return { block: true, msg: 'Die Systemgrenze wird nicht verbunden – sie umrahmt nur die Anwendungsfälle. Verbinde Akteure direkt mit den Anwendungsfällen.' };
   if (ks.includes('fragment')) return { block: true, msg: 'Ein Fragment wird nicht verbunden. Lege es als Rahmen um die Nachrichten.' };
   if (ks.some(k => ['partition', 'actframe', 'package'].includes(k))) return { block: true, msg: 'Bereiche, Rahmen und Pakete werden nicht verbunden – sie umrahmen nur andere Elemente.' };
@@ -352,7 +521,12 @@ function connectClick(node, p, edge) {
 function deleteSelection() {
   const s = App.sel; if (!s) return;
   pushUndo();
-  if (s.node) {
+  if (s.nodes) {
+    const weg = new Set(s.nodes);
+    D.nodes.filter(n => weg.has(n.id) && isLL(n)).forEach(n => D.nodes.forEach(x => { if (ATTACHED.includes(x.kind) && x.on === n.id) weg.add(x.id); }));
+    D.nodes = D.nodes.filter(x => !weg.has(x.id));
+    D.edges = D.edges.filter(e => !weg.has(e.from) && !weg.has(e.to));
+  } else if (s.node) {
     const n = byId(s.node);
     D.nodes = D.nodes.filter(x => x.id !== s.node);
     D.edges = D.edges.filter(e => e.from !== s.node && e.to !== s.node);
@@ -404,6 +578,7 @@ function minSize(n) {
     case 'actor': return [20, 40];
     case 'system': return [140, 100];
     case 'fragment': return [120, 60];
+    case 'freetext': return [20, 20];
     default: return [50, 28];
   }
 }
@@ -411,6 +586,12 @@ function capture(ev) { try { svg.setPointerCapture(ev.pointerId); } catch (e) { 
 
 let lastDown = { t: 0, x: 0, y: 0 };
 svg.addEventListener('pointerdown', ev => {
+  // Ansicht verschieben: mittlere Maustaste oder Leertaste gedrückt halten + ziehen
+  if (ev.button === 1 || (ev.button === 0 && App.space)) {
+    ev.preventDefault();
+    App.drag = { type: 'pan', cx: ev.clientX, cy: ev.clientY, sl: wrap.scrollLeft, st: wrap.scrollTop };
+    svg.style.cursor = 'grabbing'; capture(ev); return;
+  }
   if (ev.button !== 0) return;
   const now = Date.now();
   if (App.mode === 'select' && now - lastDown.t < 350 && Math.hypot(ev.clientX - lastDown.x, ev.clientY - lastDown.y) < 7) {
@@ -437,8 +618,12 @@ svg.addEventListener('pointerdown', ev => {
   if (hEl) { startHandleDrag(hEl.dataset.h, p, ev); return; }
   if (nEl) {
     const n = byId(nEl.dataset.nid);
-    if (!App.sel || App.sel.node !== n.id) select({ node: n.id });
-    startMove(n, p); capture(ev); return;
+    // Umschalt + Klick: Element zur Markierung hinzufügen oder wieder herausnehmen
+    if (ev.shiftKey) { const l = selNodes(); select(normSel(l.includes(n.id) ? l.filter(id => id !== n.id) : [...l, n.id])); return; }
+    // Gehört das Element zu einer Mehrfach-Markierung, bewegen sich alle markierten zusammen
+    const mehrere = App.sel && App.sel.nodes && App.sel.nodes.includes(n.id) ? App.sel.nodes : null;
+    if (!mehrere && (!App.sel || App.sel.node !== n.id)) select({ node: n.id });
+    startMove(n, p, mehrere); capture(ev); return;
   }
   if (eEl) {
     const e = edgeById(eEl.dataset.eid), labEl = t.closest('[data-lab]');
@@ -448,25 +633,33 @@ svg.addEventListener('pointerdown', ev => {
       const k = labEl.dataset.lab, o = (e.off && e.off[k]) || { x: 0, y: 0 };
       App.drag = { type: 'lab', id: e.id, k, sp: p, o: { x: o.x, y: o.y }, moved: false };
     } else if (EK[e.kind].msg) App.drag = { type: 'msgy', id: e.id, sy: p.y, oy: e.y, moved: false };
-    else if (e.from !== e.to && e.kind !== 'aclink') App.drag = { type: 'bend', id: e.id, sp: p, moved: false };
+    else if (!e.from && !e.to && e.a0 && e.a1) App.drag = { type: 'emove', id: e.id, sp: p, o: { a0: { ...e.a0 }, a1: { ...e.a1 }, pts: clone(e.pts || []) }, moved: false };
+    else if (!(e.from && e.from === e.to) && e.kind !== 'aclink') App.drag = { type: 'bend', id: e.id, sp: p, moved: false };
     capture(ev); return;
   }
-  if (App.sel) select(null);
-  App.drag = { type: 'pan', cx: ev.clientX, cy: ev.clientY, sl: wrap.scrollLeft, st: wrap.scrollTop };
-  svg.style.cursor = 'grabbing'; capture(ev);
+  // Freie Fläche ziehen = Rahmen aufziehen und alle Elemente darin markieren (mit Umschalt: dazunehmen)
+  if (App.sel && !ev.shiftKey) select(null);
+  App.drag = { type: 'rubber', sp: p, cur: p, add: ev.shiftKey, moved: false };
+  capture(ev);
 });
-function startMove(n, p) {
-  const ids = new Set([n.id]);
-  if (CONTAINERS.includes(n.kind)) {
-    const g = geom(D, n);
-    for (const m of D.nodes) {
-      if (m === n) continue;
-      const h = geom(D, m);
-      if (NK[m.kind].back) { if (h.x >= g.x && h.y >= g.y && h.x + h.w <= g.x + g.w && h.y + h.h <= g.y + g.h && h.w * h.h < g.w * g.h) ids.add(m.id); continue; }
-      const cx = h.x + h.w / 2, cy = h.y + h.h / 2; if (cx > g.x && cx < g.x + g.w && cy > g.y && cy < g.y + g.h) ids.add(m.id);
+/* Mehrfach-Markierung: App.sel = { nodes: [id, …] } */
+const selNodes = () => !App.sel ? [] : App.sel.nodes ? App.sel.nodes.slice() : App.sel.node ? [App.sel.node] : [];
+const normSel = l => l.length === 0 ? null : l.length === 1 ? { node: l[0] } : { nodes: l };
+function startMove(n, p, alle) {
+  const ids = new Set();
+  for (const k of (alle ? alle.map(byId).filter(Boolean) : [n])) {
+    ids.add(k.id);
+    if (CONTAINERS.includes(k.kind)) {
+      const g = geom(D, k);
+      for (const m of D.nodes) {
+        if (m === k) continue;
+        const h = geom(D, m);
+        if (NK[m.kind].back) { if (h.x >= g.x && h.y >= g.y && h.x + h.w <= g.x + g.w && h.y + h.h <= g.y + g.h && h.w * h.h < g.w * g.h) ids.add(m.id); continue; }
+        const cx = h.x + h.w / 2, cy = h.y + h.h / 2; if (cx > g.x && cx < g.x + g.w && cy > g.y && cy < g.y + g.h) ids.add(m.id);
+      }
     }
+    if (isLL(k)) D.nodes.forEach(m => { if (ATTACHED.includes(m.kind) && m.on === k.id) ids.add(m.id); });
   }
-  if (isLL(n)) D.nodes.forEach(m => { if (ATTACHED.includes(m.kind) && m.on === n.id) ids.add(m.id); });
   const orig = new Map([...ids].map(id => { const m = byId(id); return [id, { x: m.x, y: m.y }]; }));
   const origPts = new Map(D.edges.filter(e => ids.has(e.from) && ids.has(e.to) && e.pts && e.pts.length).map(e => [e.id, clone(e.pts)]));
   App.drag = { type: 'move', id: n.id, sp: p, orig, origPts, moved: false };
@@ -503,11 +696,39 @@ function startHandleDrag(h, p, ev) {
 }
 /* Andockpunkte: Seitenmitten oben, rechts, unten, links (als Anteil von Breite/Höhe) */
 const PORTS = [[0.5, 0], [1, 0.5], [0.5, 1], [0, 0.5]];
+/* Andockpunkte eines Elements: Seitenmitten. Der Gabelungs-/Vereinigungsbalken bekommt mehrere Punkte
+   entlang der langen Seiten (ca. alle 35 px), damit mehrere Pfeile nebeneinander andocken können. */
+function portsVon(n) {
+  if (n.kind !== 'bar') return PORTS;
+  const g = geom(D, n), lang = Math.max(g.w, g.h), anz = Math.max(3, 2 * Math.round(lang / 70) + 1), f = [];
+  for (let i = 0; i < anz; i++) f.push(Math.round((i + 0.5) / anz * 1000) / 1000);
+  return g.w >= g.h ? [...f.map(x => [x, 0]), ...f.map(x => [x, 1])] : [...f.map(y => [0, y]), ...f.map(y => [1, y])];
+}
 /* Wo soll ein Pfeil an Element n andocken, wenn die Maus bei p losgelassen wird?
    nah an einer Seitenmitte → genau dort; nah an der Mitte → automatisch (null); sonst → an dieser Stelle des Randes */
+/* Startpunkt eines neuen Pfeils am Balken (Seite dir): der Punkt, der dem Ziel am nächsten liegt –
+   ist er schon belegt, der nächste freie. So starten mehrere Pfeile nebeneinander. */
+function balkenAnker(bar, dir, ziel) {
+  const g = geom(D, bar), gz = geom(D, ziel), zx = gz.x + gz.w / 2, zy = gz.y + gz.h / 2;
+  const seite = { n: p => p[1] === 0, s: p => p[1] === 1, w: p => p[0] === 0, e: p => p[0] === 1 }[dir];
+  const kandidaten = portsVon(bar).filter(seite);
+  if (!kandidaten.length) return { n: { x: 0.5, y: 0 }, s: { x: 0.5, y: 1 }, w: { x: 0, y: 0.5 }, e: { x: 1, y: 0.5 } }[dir];
+  const belegt = new Set();
+  D.edges.forEach(e => { if (e.from === bar.id && e.fa) belegt.add(e.fa.x + '|' + e.fa.y); if (e.to === bar.id && e.ta) belegt.add(e.ta.x + '|' + e.ta.y); });
+  const abst = p => Math.hypot(g.x + p[0] * g.w - zx, g.y + p[1] * g.h - zy);
+  kandidaten.sort((a, b) => abst(a) - abst(b));
+  const p = kandidaten.find(q => !belegt.has(q[0] + '|' + q[1])) || kandidaten[0];
+  return { x: p[0], y: p[1] };
+}
 function ankerFuer(n, p, nurPorts) {
-  const g = geom(D, n), r = 16 / App.zoom;
-  for (const [fx, fy] of PORTS) if (Math.hypot(g.x + fx * g.w - p.x, g.y + fy * g.h - p.y) < r) return { x: fx, y: fy };
+  const g = geom(D, n), r = 16 / App.zoom, ports = portsVon(n);
+  // Balken: immer am nächstgelegenen Punkt andocken, so liegen mehrere Pfeile nebeneinander statt übereinander
+  if (n.kind === 'bar') {
+    let best = null, bd = Infinity;
+    for (const [fx, fy] of ports) { const dd = Math.hypot(g.x + fx * g.w - p.x, g.y + fy * g.h - p.y); if (dd < bd) { bd = dd; best = { x: fx, y: fy }; } }
+    return best;
+  }
+  for (const [fx, fy] of ports) if (Math.hypot(g.x + fx * g.w - p.x, g.y + fy * g.h - p.y) < r) return { x: fx, y: fy };
   if (nurPorts) return null;
   const fx = clamp((p.x - g.x) / (g.w || 1), 0, 1), fy = clamp((p.y - g.y) / (g.h || 1), 0, 1);
   if (Math.abs(fx - 0.5) < 0.22 && Math.abs(fy - 0.5) < 0.22) return null;
@@ -515,7 +736,7 @@ function ankerFuer(n, p, nurPorts) {
 }
 /* Welches Element entsteht beim Klick auf einen Pfeil-Knopf? (null = keins, z. B. nach dem Endknoten) */
 function quickKind(n) {
-  if (['end', 'flowfinal', 'terminate', 'note', 'destroy'].includes(n.kind)) return null;
+  if (['end', 'flowfinal', 'terminate', 'note', 'destroy', 'freetext'].includes(n.kind)) return null;
   const haupt = D.type === 'state' ? 'state' : 'action';
   const m = { start: haupt, decision: haupt, merge: haupt, bar: haupt, objnode: 'action', sendsig: 'action', acceptev: 'action', timeev: 'action', junction: 'state', history: 'state', deephistory: 'state', entrypoint: 'state', exitpoint: 'state', actor: 'usecase', compstate: 'state' };
   const k = m[n.kind] || n.kind;
@@ -540,13 +761,13 @@ function quickClone(n, dir) {
   pushUndo();
   const m = makeNode(k, cx, cy); D.nodes.push(m);
   const gegen = { n: 's', s: 'n', w: 'e', e: 'w' }, P = { n: { x: 0.5, y: 0 }, s: { x: 0.5, y: 1 }, w: { x: 0, y: 0.5 }, e: { x: 1, y: 0.5 } };
-  const e = { id: nid('e'), kind, from: n.id, to: m.id, label: '', pts: [], fa: P[dir], ta: P[gegen[dir]] };
+  const e = { id: nid('e'), kind, from: n.id, to: m.id, label: '', pts: [], fa: n.kind === 'bar' ? balkenAnker(n, dir, m) : P[dir], ta: P[gegen[dir]] };
   if (EK[kind].mult) { e.sm = ''; e.tm = ''; e.sr = ''; e.tr = ''; }
   D.edges.push(e);
   App.sel = { node: m.id }; ensureCanvasSize(); render(); renderProps(); persistSoon();
   if (['action', 'state', 'usecase', 'class'].includes(k)) openEditor(m, null);
 }
-const freierPfeil = e => e && !EK[e.kind].msg && e.from !== e.to && e.kind !== 'aclink';
+const freierPfeil = e => e && !EK[e.kind].msg && !(e.from && e.from === e.to) && e.kind !== 'aclink';
 /* Knickpunkt an Nachbarpunkte ausrichten, damit gerade (waagerechte/senkrechte) Linien leicht gelingen */
 function ausrichten(q, nachbarn) {
   const t = 8 / App.zoom;
@@ -581,6 +802,11 @@ svg.addEventListener('pointermove', ev => {
   if (d.type === 'pan') { wrap.scrollLeft = d.sl - (ev.clientX - d.cx); wrap.scrollTop = d.st - (ev.clientY - d.cy); return; }
   const p = svgPt(ev);
   switch (d.type) {
+    case 'rubber': {
+      d.cur = p;
+      if (!d.moved && Math.hypot(p.x - d.sp.x, p.y - d.sp.y) * App.zoom < 4) return;
+      d.moved = true; layUI.innerHTML = svgUI(); return;
+    }
     case 'move': {
       const dx = p.x - d.sp.x, dy = p.y - d.sp.y;
       if (!d.moved) { if (Math.hypot(dx, dy) < 3) return; pushUndo(); d.moved = true; }
@@ -622,6 +848,14 @@ svg.addEventListener('pointermove', ev => {
       e.off = e.off || {}; e.off[d.k] = { x: Math.round(d.o.x + dx), y: Math.round(d.o.y + dy) };
       break;
     }
+    case 'emove': {
+      // Freier Pfeil (an keinem Element): als Ganzes verschieben
+      const e = edgeById(d.id), dx = p.x - d.sp.x, dy = p.y - d.sp.y;
+      if (!d.moved) { if (Math.hypot(dx, dy) < 3) return; pushUndo(); d.moved = true; }
+      const v = q => ({ x: snap(q.x + dx), y: snap(q.y + dy) });
+      e.a0 = v(d.o.a0); e.a1 = v(d.o.a1); e.pts = d.o.pts.map(v);
+      break;
+    }
     case 'bend': {
       if (!d.moved) {
         if (Math.hypot(p.x - d.sp.x, p.y - d.sp.y) < 5) return;
@@ -659,6 +893,16 @@ svg.addEventListener('pointerup', ev => {
   const d = App.drag; App.drag = null; svg.style.cursor = '';
   if (!d) return;
   switch (d.type) {
+    case 'rubber': {
+      if (!d.moved) { render(); break; }
+      // Alle Elemente, die ganz im Rahmen liegen, werden markiert
+      const x1 = Math.min(d.sp.x, d.cur.x), y1 = Math.min(d.sp.y, d.cur.y), x2 = Math.max(d.sp.x, d.cur.x), y2 = Math.max(d.sp.y, d.cur.y);
+      const drin = D.nodes.filter(n => { const g = geom(D, n); return g.x >= x1 && g.y >= y1 && g.x + g.w <= x2 && g.y + g.h <= y2; }).map(n => n.id);
+      const l = d.add ? [...new Set([...selNodes(), ...drin])] : drin;
+      select(normSel(l));
+      if (l.length > 1) updateStatus(`${l.length} Elemente markiert – ziehen oder Pfeiltasten = zusammen verschieben, Entf = löschen`);
+      break;
+    }
     case 'move':
       if (d.moved) { const n = byId(d.id); if (n && ATTACHED.includes(n.kind)) snapActivation(n); ensureCanvasSize(); persistSoon(); }
       break;
@@ -679,7 +923,7 @@ svg.addEventListener('pointerup', ev => {
       const t = resolveTarget(nodeAtClient(ev.clientX, ev.clientY));
       if (t && t !== fromN) {
         const ne = createEdge(fromN, t, linkKindFor(fromN, t), svgPt(ev).y);
-        if (ne && freierPfeil(ne)) { ne.fa = an; const ta = ankerFuer(t, svgPt(ev), true); if (ta) ne.ta = ta; render(); persistSoon(); }
+        if (ne && freierPfeil(ne)) { ne.fa = fromN.kind === 'bar' ? balkenAnker(fromN, d.dir, t) : an; const ta = ankerFuer(t, svgPt(ev), true); if (ta) ne.ta = ta; render(); persistSoon(); }
       } else toast('Lass die Maustaste über dem Ziel-Element los – oder klicke nur kurz auf den Pfeil, dann entsteht ein neues Element.');
       break;
     }
@@ -694,16 +938,20 @@ svg.addEventListener('pointerup', ev => {
     case 'relink': {
       const t = resolveTarget(nodeAtClient(ev.clientX, ev.clientY)), e = edgeById(d.id);
       if (e && e.kind === 'aclink') { if (d.end === 0 && t && t.kind === 'class') { pushUndo(); e.from = t.id; persistSoon(); } }
-      else if (t && e) {
+      else if (t && e && canLink(t)) {
         const a = d.end === 0 ? t : byId(e.from), b = d.end === 0 ? byId(e.to) : t;
-        const pr = edgeProblem(e.kind, a, b);
+        const pr = a && b ? edgeProblem(e.kind, a, b) : null;
         if (pr && pr.block) toast(pr.msg);
         else {
-          pushUndo(); if (d.end === 0) e.from = t.id; else e.to = t.id;
+          pushUndo(); if (d.end === 0) { e.from = t.id; delete e.a0; } else { e.to = t.id; delete e.a1; }
           // Andockpunkt dort, wo losgelassen wurde (Mitte des Elements = automatisch)
           if (freierPfeil(e)) { const an = ankerFuer(t, svgPt(ev), false); if (d.end === 0) { if (an) e.fa = an; else delete e.fa; } else { if (an) e.ta = an; else delete e.ta; } }
           if (pr) toast(pr.msg); persistSoon();
         }
+      } else if (e && !t && freierPfeil(e)) {
+        const q = svgPt(ev), pt = { x: snap(q.x), y: snap(q.y) }; pushUndo();
+        if (d.end === 0) { e.from = null; delete e.fa; e.a0 = pt; } else { e.to = null; delete e.ta; e.a1 = pt; }
+        persistSoon();
       }
       break;
     }
@@ -724,9 +972,9 @@ function handleDbl(ev) {
     if (e[k]) { pushUndo(); delete e[k]; render(); renderProps(); persistSoon(); toast('Der Pfeil dockt hier wieder automatisch an.'); return; }
   }
   if (hEl && App.sel && App.sel.node) { openEditor(byId(App.sel.node), p); return; }
-  if (hEl && App.sel && App.sel.edge) { openEdgeEditor(edgeById(App.sel.edge)); return; }
+  if (hEl && App.sel && App.sel.edge) { const e = edgeById(App.sel.edge); openEdgeEditor(e, edgeFeldAn(e, p, el)); return; }
   const nEl = el && el.closest('[data-nid]'), eEl = el && el.closest('[data-eid]');
-  if (eEl) { const e = edgeById(eEl.dataset.eid); select({ edge: e.id }); openEdgeEditor(e); }
+  if (eEl) { const e = edgeById(eEl.dataset.eid); select({ edge: e.id }); openEdgeEditor(e, edgeFeldAn(e, p, el)); }
   else if (nEl) { const n = byId(nEl.dataset.nid); select({ node: n.id }); openEditor(n, p); }
 }
 wrap.addEventListener('wheel', ev => {
@@ -764,6 +1012,7 @@ function editFields(n, p) {
       return { f: 'g1', box: { x: g.x + 50, y: g.y, w: 220, h: 30 }, multi: false };
     }
     case 'note': return { f: 'text', box: g, multi: true };
+    case 'freetext': return { f: 'text', box: { x: g.x, y: g.y, w: Math.max(g.w, 60), h: Math.max(g.h, 28) }, multi: false };
     case 'partition': case 'compstate': return { f: 'text', box: { x: g.x, y: g.y, w: g.w, h: 32 }, multi: false };
     case 'actframe': case 'package': return { f: 'text', box: { x: g.x, y: g.y, w: 220, h: 30 }, multi: false };
     case 'timeev': return { f: 'text', box: { x: g.x + g.w / 2 - 80, y: g.y + g.h, w: 160, h: 30 }, multi: false };
@@ -794,13 +1043,42 @@ function openEditor(n, p) {
   beginEdit();
   ed.value = n[F.f] ?? ''; ed.placeholder = F.ph || '';
   ed.title = F.multi ? 'Eingabetaste = neue Zeile · Strg+Eingabetaste oder Klick daneben = fertig · Esc = abbrechen' : 'Eingabetaste = fertig · Umschalt+Eingabetaste = neue Zeile · Esc = abbrechen';
-  placeEditor(F.box); ed.style.display = 'block'; ed.focus(); ed.select();
+  placeEditor(F.box);
+  ed.style.display = 'block';   // vor dem Messen sichtbar machen
+  // Einzeilige Texte: direkt im Element schreiben (ohne Rahmen), mehrzeilige behalten das normale Feld
+  if (!F.multi) { edState.box = F.box; platziereFreiEditor(n); } else ed.classList.remove('frei');
+  render();
+  ed.focus(); ed.select();
   updateStatus(F.multi ? 'Text eingeben: Eingabetaste = neue Zeile, Strg+Eingabetaste = fertig, Esc = abbrechen' : 'Text eingeben: Eingabetaste = fertig, Umschalt+Eingabetaste = neue Zeile, Esc = abbrechen');
 }
-function openEdgeEditor(e) {
+/* Welches Textfeld eines Pfeils ist an Stelle p gemeint? Nahe an einem Ende = Angabe dort (z. B. 1 oder n), sonst die Beschriftung */
+function edgeFeldAn(e, p, el) {
+  const lab = el && el.closest && el.closest('[data-lab]');
+  if (lab && /^(sm|tm)$/.test(lab.dataset.lab)) return lab.dataset.lab;
+  const enden = (D.type === 'activity' && e.kind !== 'noteLink') || (D.type === 'class' && EK[e.kind].mult);
+  const pts = p && enden && edgePoints(D, e);
+  if (!pts) return 'label';
+  const d0 = Math.hypot(pts[0].x - p.x, pts[0].y - p.y), d1 = Math.hypot(pts[pts.length - 1].x - p.x, pts[pts.length - 1].y - p.y);
+  if (Math.min(d0, d1) > 40) return 'label';
+  return d0 <= d1 ? 'sm' : 'tm';
+}
+function openEdgeEditor(e, feld = 'label') {
   hideEditor(true);
   const pts = edgePoints(D, e); if (!pts) return;
-  const lp = labelPos(pts, !!EK[e.kind].msg, e.from === e.to);
+  if (feld === 'sm' || feld === 'tm') {
+    // Kleines Eingabefeld direkt am Pfeil-Ende
+    const pe = feld === 'sm' ? pts[0] : pts[pts.length - 1], o = (e.off && e.off[feld]) || { x: 0, y: 0 };
+    $('#edgeBar').hidden = true;
+    edState = { kind: 'edge', id: e.id, f: feld, orig: e[feld] || '', multi: false };
+    beginEdit();
+    ed.value = e[feld] || '';
+    ed.placeholder = feld === 'sm' ? 'z. B. 1' : 'z. B. n';
+    placeEditor({ x: pe.x + o.x + 6, y: pe.y + o.y - 34, w: 90, h: 30 });
+    ed.style.display = 'block'; ed.focus(); ed.select();
+    updateStatus('Angabe am Pfeil-Ende eingeben (z. B. 1 oder n): Eingabetaste = fertig, Esc = abbrechen');
+    return;
+  }
+  const lp = labelPos(pts, !!EK[e.kind].msg, (!!e.from && e.from === e.to));
   const lo = (e.off && e.off.lab) || { x: 0, y: 0 }; lp.x += lo.x; lp.y += lo.y;
   $('#edgeBar').hidden = true;
   edState = { kind: 'edge', id: e.id, f: 'label', orig: e.label || '', multi: false };
@@ -814,8 +1092,43 @@ function openEdgeEditor(e) {
 ed.addEventListener('input', () => {
   if (!edState) return;
   const obj = edState.kind === 'node' ? byId(edState.id) : edgeById(edState.id); if (!obj) return;
-  markEdit(); obj[edState.f] = ed.value; render(); persistSoon();
+  markEdit(); obj[edState.f] = ed.value;
+  if (obj.kind === 'freetext') { passeTextAn(obj); platziereFreiEditor(obj); }
+  else if (edState.kind === 'node' && ed.classList.contains('frei')) zentriereEditor(edState.box.h * App.zoom);
+  render(); persistSoon();
 });
+/* Eingabefeld direkt im Element: ohne eigenen Rand, Text mittig – sieht beim Tippen aus wie fertig.
+   Der gezeichnete Text des Elements wird solange ausgeblendet (siehe render), sonst stünde er doppelt da. */
+const MEHRERE_TEXTE = ['class', 'iface', 'enum', 'state', 'usecase', 'fragment'];   // Elemente mit weiteren Texten neben dem Namen
+function platziereFreiEditor(n) {
+  const box = n.kind === 'freetext' || !edState.box ? geom(D, n) : edState.box;
+  const z = App.zoom, a = toClient(box.x, box.y), r = wrap.getBoundingClientRect(), hoehe = box.h * z, lh = 18 * z;
+  ed.classList.add('frei');
+  edState.verstecke = !MEHRERE_TEXTE.includes(n.kind);
+  ed.style.background = edState.verstecke ? 'transparent' : '';
+  ed.style.whiteSpace = n.kind === 'freetext' ? 'pre' : 'normal';
+  ed.style.left = (a.x - r.left + wrap.scrollLeft + 1) + 'px'; ed.style.top = (a.y - r.top + wrap.scrollTop + 1) + 'px';
+  ed.style.width = Math.max(10, box.w * z - 2) + 'px'; ed.style.height = Math.max(10, hoehe - 2) + 'px';
+  const st = n.stil || {}, gr = istTextGroesse(st.s) ? st.s : TEXT_STANDARD;
+  ed.style.fontSize = gr * z + 'px'; ed.style.lineHeight = (istTextGroesse(st.s) ? gr * 1.25 * z : lh) + 'px';
+  ed.style.fontWeight = st.b ? '700' : ''; ed.style.fontStyle = st.i ? 'italic' : ''; ed.style.textDecoration = st.u ? 'underline' : '';
+  ed.style.textAlign = st.a === 'l' ? 'left' : st.a === 'r' ? 'right' : '';
+  zentriereEditor(hoehe);
+}
+/* Text im Eingabefeld senkrecht mittig: Höhe des Inhalts messen (Feld dafür kurz auf eine Zeile verkleinern) */
+function zentriereEditor(hoehe) {
+  const h0 = ed.style.height;
+  ed.style.paddingTop = '0px'; ed.style.height = '1px';
+  const inhalt = Math.min(ed.scrollHeight, hoehe);
+  ed.style.height = h0;
+  ed.style.paddingTop = Math.max(0, (hoehe - inhalt) / 2 - 1) + 'px';
+}
+/* Freier Text: Rahmen genau so groß wie der Text (bleibt links oben stehen) */
+function passeTextAn(n) {
+  const zeilen = String(n.text || '').split('\n'), st = n.stil || {}, g = istTextGroesse(st.s) ? st.s : TEXT_STANDARD;
+  n.w = Math.max(32, Math.ceil(Math.max(...zeilen.map(z => tw(z, g, st.b ? 700 : 400, !!st.i)))) + 16);
+  n.h = Math.max(28, Math.round(zeilen.length * g * 1.25 + 10));
+}
 ed.addEventListener('keydown', ev => {
   if (ev.key === 'Escape') { ev.preventDefault(); cancelEditor(); return; }
   if (ev.key === 'Enter') {
@@ -835,6 +1148,9 @@ function cancelEditor() {
 function hideEditor(commit) {
   if (!edState) return;
   edState = null; App.pendingSnap = null; ed.style.display = 'none'; updateStatus();
+  ed.classList.remove('frei'); ed.style.lineHeight = ed.style.paddingTop = ed.style.background = ed.style.whiteSpace = '';
+  ed.style.fontWeight = ed.style.fontStyle = ed.style.textDecoration = ed.style.textAlign = '';
+  render();
   if (commit) { render(); renderProps(); persistSoon(); }
 }
 
@@ -850,20 +1166,36 @@ document.addEventListener('keydown', ev => {
   if ((ev.ctrlKey || ev.metaKey) && (k.toLowerCase() === 'y' || (k.toLowerCase() === 'z' && ev.shiftKey))) { ev.preventDefault(); redo(); return; }
   if (k === 'Delete' || k === 'Backspace') { if (App.sel) { ev.preventDefault(); deleteSelection(); } return; }
   if (k === 'Escape') { if (App.mode === 'connect') endConnectMode(); else if (App.sel) select(null); return; }
-  if (k === 'F2' || (k === 'Enter' && App.sel)) {
+  if (App.sel && (k === 'F2' || k === 'Enter')) {
     ev.preventDefault();
     if (App.sel.node) openEditor(byId(App.sel.node), null); else if (App.sel.edge) openEdgeEditor(edgeById(App.sel.edge));
     return;
   }
-  if (App.sel && App.sel.node && k.startsWith('Arrow')) {
+  // Strg+A = alle Elemente markieren
+  if ((ev.ctrlKey || ev.metaKey) && k.toLowerCase() === 'a') { ev.preventDefault(); select(normSel(D.nodes.map(n => n.id))); return; }
+  // Pfeiltasten: markierte Elemente (eins oder mehrere) fein verschieben, mit Umschalt in größeren Schritten
+  if (App.sel && (App.sel.node || App.sel.nodes) && k.startsWith('Arrow')) {
     ev.preventDefault();
-    const n = byId(App.sel.node), st = ev.shiftKey ? 20 : 5;
+    const st = ev.shiftKey ? 20 : 5, dx = k === 'ArrowLeft' ? -st : k === 'ArrowRight' ? st : 0, dy = k === 'ArrowUp' ? -st : k === 'ArrowDown' ? st : 0;
+    const ids = new Set(selNodes());
+    D.nodes.forEach(m => { if (m.kind === 'activation' && ids.has(m.on)) ids.add(m.id); });
     pushUndo();
-    if (k === 'ArrowLeft') n.x -= st; if (k === 'ArrowRight') n.x += st; if (k === 'ArrowUp') n.y -= st; if (k === 'ArrowDown') n.y += st;
-    if (isLL(n)) D.nodes.forEach(m => { if (m.kind === 'activation' && m.on === n.id) { if (k === 'ArrowLeft') m.x -= st; if (k === 'ArrowRight') m.x += st; if (k === 'ArrowUp') m.y -= st; if (k === 'ArrowDown') m.y += st; } });
+    ids.forEach(id => { const m = byId(id); if (m) { m.x += dx; m.y += dy; } });
+    // Knickpunkte von Pfeilen zwischen markierten Elementen mitnehmen
+    D.edges.forEach(e => { if (ids.size > 1 && ids.has(e.from) && ids.has(e.to) && e.pts) e.pts.forEach(q => { q.x += dx; q.y += dy; }); });
     render(); persistSoon();
   }
 });
+
+/* Leertaste gedrückt halten = Ansicht mit der Maus verschieben (wie in Zeichenprogrammen) */
+document.addEventListener('keydown', ev => {
+  const tag = (ev.target.tagName || '').toLowerCase();
+  if (ev.key !== ' ' || ['input', 'textarea', 'select', 'button'].includes(tag) || !$('#modal').hidden) return;
+  ev.preventDefault();
+  if (!App.space) { App.space = true; svg.style.cursor = 'grab'; }
+});
+document.addEventListener('keyup', ev => { if (ev.key === ' ' && App.space) { App.space = false; if (!App.drag) svg.style.cursor = ''; } });
+window.addEventListener('blur', () => { App.space = false; });
 
 /* ---------- Werkzeugleiste links ---------- */
 function renderPalette() {
@@ -883,15 +1215,20 @@ function renderPalette() {
   const nodeItem = k => `<div class="pitem pnode" data-kind="${k}" title="${esc(nkName(k, App.diagType) + ': ' + nkDesc(k, App.diagType))}">${iconNode(k)}<span>${esc(short(k))}</span></div>`;
   const edgeItem = k => `<div class="pitem pedge${App.mode === 'connect' && App.connectKind === k ? ' on' : ''}" data-ekind="${k}" title="${esc(EK[k].name + ': ' + ekDesc(k, App.diagType))}">${iconEdge(k)}<span>${esc(App.diagType === 'usecase' && k === 'gen' ? 'Generali\u00adsierung' : (SHORT_E[k] || EK[k].name))}</span></div>`;
   let h = tog + `<div class="palType">${esc(T.name)}</div>`;
-  h += `<h3>Elemente</h3><div class="pgrid">${T.nodes.map(nodeItem).join('')}</div>`;
-  h += `<h3>Verbindungen</h3><div class="pgrid">${T.edges.map(edgeItem).join('')}</div>`;
+  // Pfeile gehören direkt zu den Elementen – kein eigener Abschnitt
+  h += `<div class="palGruppe"><div class="palKopf">Elemente</div><div class="pgrid">${T.nodes.map(nodeItem).join('')}${T.edges.map(edgeItem).join('')}</div></div>`;
   const moreN = T.more || [], moreE = T.edgesMore || [];
   if (moreN.length || moreE.length) {
-    h += `<button class="palMore" id="palMore" title="Seltene Elemente ein-/ausblenden">${ic(open ? 'chev-down' : 'chev-right')} Weitere <small>(${moreN.length + moreE.length})</small></button>`;
+    // „Weitere“ und seine Elemente stehen zusammen in einem Rahmen
+    h += `<div class="palGruppe"><button class="palMore" id="palMore" title="Seltene Elemente ein-/ausblenden">Weitere <small>(${moreN.length + moreE.length})</small>${ic(open ? 'chev-up' : 'chev-down')}</button>`;
     if (open) h += `<div class="pgrid">${moreN.map(nodeItem).join('')}${moreE.map(edgeItem).join('')}</div>`;
+    h += `</div>`;
   }
-  h += `<div class="palHelp">Ziehen oder anklicken = einfügen.<br>Verbindung: Werkzeug anklicken, dann mit gedrückter Maustaste vom Start- zum Ziel-Element ziehen (oder beide nacheinander anklicken).${App.diagType === 'class' ? '<br>Raute und Dreieck sitzen am <b>Ziel</b>: also vom Teil zum Ganzen und von der Unterklasse zur Oberklasse ziehen.' : ''}</div>`;
+  // Farben-Menü: erscheint hier in der Leiste, sobald ein Element oder Pfeil markiert ist (nicht in der schmalen Leiste)
+  if (!mini) h += '<div id="stilPanel" hidden></div>';
+  h += `<div class="palHelp">Ziehen oder anklicken = einfügen – auch Pfeile.<br>Pfeil verbinden: seine Enden (blaue Punkte) auf die Elemente ziehen. Oder am Element die runden Pfeile ziehen.${App.diagType === 'class' ? '<br>Raute und Dreieck sitzen am <b>Ziel</b>: also vom Teil zum Ganzen und von der Unterklasse zur Oberklasse ziehen.' : ''}</div>`;
   pal.innerHTML = h;
+  stilSchluessel = ''; if (D) stilPanel();   // Farben-Menü neu einsetzen
   $('#palToggle').onclick = () => { LS.set('palMini', !mini); renderPalette(); };
   const mb = $('#palMore'); if (mb) mb.onclick = () => { LS.set('moreOpen.' + App.diagType, !open); renderPalette(); };
 }
@@ -909,8 +1246,25 @@ const SHORT_E = {
   noteLink: 'Notiz-Linie', sync: 'synchron', async: 'asynchron', ret: 'Antwort', create: '«create»',
 };
 let palDrag = null, palEdge = null;
+// Welche Pfeile lassen sich frei auf die Zeichenfläche ziehen? (Nachrichten brauchen Lebenslinien, Sonderlinien zwei Partner)
+const pfeilFrei = k => !EK[k].msg && k !== 'aclink' && k !== 'noteLink';
+// Freien Pfeil einfügen: senkrecht, 100 px lang, Mitte bei (x, y). Die Enden zieht man danach auf Elemente.
+function addFreeEdge(kind, x, y) {
+  pushUndo();
+  const e = { id: nid('e'), kind, from: null, to: null, label: '', pts: [], a0: { x: snap(x), y: snap(y - 50) }, a1: { x: snap(x), y: snap(y + 50) } };
+  D.edges.push(e); App.edgeKind[D.type] = kind;
+  App.sel = { edge: e.id }; render(); renderProps(); persistSoon();
+  toast('Pfeil eingefügt. Zieh seine Enden (blaue Punkte) auf die Elemente, die er verbinden soll.');
+  return e;
+}
 $('#palette').addEventListener('pointerdown', ev => {
   const it = ev.target.closest('.pitem'); if (!it || ev.button !== 0) return;
+  if (it.dataset.ekind && pfeilFrei(it.dataset.ekind)) {
+    ev.preventDefault();
+    if (App.mode === 'connect') endConnectMode();
+    palDrag = { ekind: it.dataset.ekind, x: ev.clientX, y: ev.clientY, moved: false };
+    return;
+  }
   if (it.dataset.ekind) {
     const k = it.dataset.ekind;
     if (App.mode === 'connect' && App.connectKind === k) endConnectMode(); else startConnectMode(k);
@@ -934,7 +1288,7 @@ window.addEventListener('pointermove', ev => {
   if (!palDrag) return;
   if (!palDrag.moved && Math.hypot(ev.clientX - palDrag.x, ev.clientY - palDrag.y) > 5) {
     palDrag.moved = true;
-    const gh = $('#ghost'); gh.innerHTML = iconNode(palDrag.kind) + '<span>' + esc(nkName(palDrag.kind, App.diagType)) + '</span>'; gh.style.display = 'flex';
+    const gh = $('#ghost'); gh.innerHTML = palDrag.ekind ? iconEdge(palDrag.ekind) + '<span>' + esc(EK[palDrag.ekind].name) + '</span>' : iconNode(palDrag.kind) + '<span>' + esc(nkName(palDrag.kind, App.diagType)) + '</span>'; gh.style.display = 'flex';
   }
   if (palDrag.moved) { const gh = $('#ghost'); gh.style.left = (ev.clientX + 10) + 'px'; gh.style.top = (ev.clientY + 10) + 'px'; }
 });
@@ -950,43 +1304,23 @@ window.addEventListener('pointerup', ev => {
   }
   if (!palDrag) return;
   const d = palDrag; palDrag = null; $('#ghost').style.display = 'none';
-  if (!d.moved) { const c = viewCenter(); addNode(d.kind, c.x, c.y, true); return; }
+  const neu = d.ekind ? (x, y) => addFreeEdge(d.ekind, x, y) : (x, y, mitte) => addNode(d.kind, x, y, mitte);
+  if (!d.moved) { const c = viewCenter(); neu(c.x, c.y, true); return; }
   const r = wrap.getBoundingClientRect();
   if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) {
-    const p = svgPt(ev); addNode(d.kind, p.x, p.y, false);
+    const p = svgPt(ev); neu(p.x, p.y, false);
   }
 });
 
 /* ---------- Statuszeile ---------- */
-/* Welches Element ist Start, welches Ziel? (für Anfänger: vom Teil zum Ganzen usw.) */
-function verbindRollen(k) {
-  const t = D && D.type;
-  if (k === 'agg' || k === 'comp') return ['vom Teil', 'zum Ganzen', 'das Ganze', 'Die Raute erscheint am Ganzen.'];
-  if (k === 'gen') return t === 'class' ? ['von der Unterklasse', 'zur Oberklasse', 'die Oberklasse', 'Das Dreieck zeigt auf die Oberklasse.'] : ['vom speziellen Element', 'zum allgemeinen Element', 'das allgemeine Element', 'Das Dreieck zeigt auf das allgemeine Element.'];
-  if (k === 'real') return ['von der Klasse', 'zur Schnittstelle', 'die Schnittstelle', 'Das Dreieck zeigt auf die Schnittstelle.'];
-  if (k === 'include') return ['vom Basis-Anwendungsfall', 'zum eingebundenen Anwendungsfall', 'den eingebundenen Anwendungsfall', 'Der Pfeil zeigt auf den eingebundenen Fall.'];
-  if (k === 'extend') return ['vom Erweiterungsfall', 'zum Basis-Anwendungsfall', 'den Basis-Anwendungsfall', 'Der Pfeil zeigt auf den Basisfall.'];
-  if (k === 'dep') return ['vom abhängigen Element', 'zum benutzten Element', 'das benutzte Element', 'Die Pfeilspitze zeigt auf das benutzte Element.'];
-  if (k === 'dirassoc') return ['von der kennenden Klasse', 'zur gekannten Klasse', 'die gekannte Klasse', 'Die Pfeilspitze zeigt in Navigationsrichtung.'];
-  if (k === 'aclink') return ['von der Assoziationsklasse', 'zur Assoziationslinie', 'die Assoziationslinie', ''];
-  if (t === 'sequence') return ['vom Sender', 'zum Empfänger', 'den Empfänger', ''];
-  return ['vom Start-Element', 'zum Ziel-Element', 'das Ziel-Element', ''];
-}
 function updateStatus(msg) {
   const st = $('#status');
   $('#btnSelectMode').classList.toggle('on', App.mode === 'select');
   if (msg) { st.className = ''; st.textContent = msg; return; }
-  if (App.mode === 'connect') {
-    st.className = 'connect';
-    const r = verbindRollen(App.connectKind);
-    st.title = r[3];
-    st.innerHTML = '<b>' + esc(EK[App.connectKind].name) + ':</b> ' + (App.connectFrom ? 'Jetzt ' + esc(r[2]) + ' anklicken.' : 'Mit gedrückter Maustaste ' + esc(r[0]) + ' ' + esc(r[1]) + ' ziehen (oder beide nacheinander anklicken).') + (r[3] ? ' ' + esc(r[3]) : '') +
-      ' <button class="btn" id="btnEndConnect">Fertig (Esc)</button>';
-    $('#btnEndConnect').onclick = endConnectMode;
-    return;
-  }
+  // Verbinden-Modus: kein Hinweis-Kasten (Esc beendet ihn)
+  if (App.mode === 'connect') { st.className = ''; st.title = ''; st.textContent = ''; return; }
   st.className = '';
-  st.textContent = App.diagType ? 'Doppelklick = Text bearbeiten · Ziehen = verschieben · Freie Fläche ziehen = Ansicht verschieben · Strg+Mausrad = vergrößern/verkleinern' : '';
+  st.textContent = '';   // kein Dauer-Hinweis – die Bedienung steht in der Anleitung (Hilfe)
 }
 
 /* ---------- Eigenschaften rechts ---------- */
@@ -999,6 +1333,16 @@ function renderProps() {
   if (!App.diagType) { el.innerHTML = '<div class="ptitle">Eigenschaften</div><p class="pdesc">Wähle zuerst die passende Diagrammart.</p>'; return; }
   const s = App.sel, type = D.type;
   let h = '';
+  if (s && s.nodes) {
+    el.innerHTML = `<div class="palType paneHead">${s.nodes.length} Elemente markiert</div>
+      <ul class="plist"><li>Eins davon <b>ziehen</b> = alle zusammen verschieben</li>
+      <li><span class="kbd">Pfeiltasten</span> = fein verschieben (mit <span class="kbd">Umschalt</span> in größeren Schritten)</li>
+      <li><span class="kbd">Umschalt</span> + Klick = Element dazunehmen/herausnehmen</li>
+      <li><span class="kbd">Esc</span> oder Klick auf freie Fläche = Markierung aufheben</li></ul>
+      <div class="pbtns"><button class="btn small" id="pDelMulti">${ic('trash')} Alle markierten löschen</button></div>`;
+    $('#pDelMulti').onclick = deleteSelection;
+    return;
+  }
   if (s && s.node && byId(s.node)) {
     const n = byId(s.node);
     h += `<div class="ptitle">${esc(nkName(n.kind, type))}</div><p class="pdesc">${esc(nkDesc(n.kind, type))}</p>`;
@@ -1030,7 +1374,7 @@ function renderProps() {
       case 'entrypoint': case 'exitpoint': h += pfield('Name (optional)', 'text', n.text, {}); break;
       case 'lifeline': h += pfield('Name', 'text', n.text, { ph: ':Klasse oder name:Klasse' }); break;
       case 'decision': case 'merge': h += pfield('Text (optional)', 'text', n.text, { ph: 'z. B. PIN korrekt?' }); break;
-      default: h += pfield('Text', 'text', n.text, { area: n.kind === 'note' || n.kind === 'action', rows: 2 });
+      default: h += pfield('Text', 'text', n.text, { area: n.kind === 'note' || n.kind === 'action' || n.kind === 'freetext', rows: 2 });
     }
     if (n.kind === 'activation') h += `<div class="pinfo">${n.on && byId(n.on) ? 'Liegt auf der Lebenslinie ' + esc(q(byId(n.on).text)) + '.' : 'Liegt auf keiner Lebenslinie – ziehe den Balken auf eine Lebenslinie.'}</div>`;
     h += '<div class="pbtns">';
@@ -1044,7 +1388,7 @@ function renderProps() {
   }
   if (s && s.edge && edgeById(s.edge)) {
     const e = edgeById(s.edge), a = byId(e.from), b = e.kind === 'aclink' ? null : byId(e.to);
-    const nm = n => n ? (n.text && n.text.trim() ? n.text : nkName(n.kind, type)) : '?';
+    const nm = n => n ? (n.text && n.text.trim() ? n.text : nkName(n.kind, type)) : 'frei (noch nicht verbunden)';
     h += `<div class="ptitle">${esc(EK[e.kind].name)}</div><p class="pdesc">${esc(ekDesc(e.kind, type))}</p>`;
     h += e.kind === 'aclink' ? `<div class="pinfo">Klasse <b>${esc(q(nm(a)))}</b> ist Assoziationsklasse.</div>` : `<div class="pinfo">Von <b>${esc(q(nm(a)))}</b><br>nach <b>${esc(q(nm(b)))}</b></div>`;
     const kinds = allEdges(type).filter(k => (k === 'aclink') === (e.kind === 'aclink') && (k === 'noteLink') === (e.kind === 'noteLink'));
@@ -1058,6 +1402,11 @@ function renderProps() {
       h += pfield(`Rollenname bei ${q(nm(a))} (optional)`, 'sr', e.sr || '', { ph: 'z. B. kaeufer' });
       h += pfield(`Rollenname bei ${q(nm(b))} (optional)`, 'tr', e.tr || '', { ph: 'z. B. bestellungen' });
       h += '<datalist id="multList"><option>1</option><option>0..1</option><option>*</option><option>0..*</option><option>1..*</option></datalist>';
+    }
+    if (type === 'activity' && e.kind !== 'noteLink') {
+      h += pfield(`Angabe am Anfang (bei ${q(nm(a))})`, 'sm', e.sm || '', { ph: 'z. B. 1', list: 'aktList' });
+      h += pfield(`Angabe am Ende (bei ${q(nm(b))})`, 'tm', e.tm || '', { ph: 'z. B. n', list: 'aktList', help: 'Erscheint klein am jeweiligen Pfeil-Ende, z. B. 1 und n für 1:n. Schneller: Doppelklick direkt am Pfeil-Ende und lostippen. Mit der Maus verschiebbar.' });
+      h += '<datalist id="aktList"><option>1</option><option>n</option><option>m</option><option>*</option><option>0..1</option><option>1..*</option></datalist>';
     }
     if (freierPfeil(e)) h += `<label class="pf"><span>Linienführung</span><select id="pOrth"><option value="">gerade (schräg erlaubt)</option><option value="1"${e.orth ? ' selected' : ''}>rechtwinklig (nur waagerecht/senkrecht)</option></select></label>`;
     h += '<div class="pbtns">';
@@ -1111,6 +1460,7 @@ function bindFields(obj) {
       if (inp.type === 'checkbox') obj[f] = inp.checked;
       else if (inp.type === 'range') obj[f] = parseFloat(inp.value);
       else obj[f] = inp.value;
+      if (f === 'text' && obj.kind === 'freetext') passeTextAn(obj);
       if (f === 'kind') { if (EK[obj.kind].mult) { obj.sm = obj.sm || ''; obj.tm = obj.tm || ''; } if (EK[obj.kind].msg && obj.y == null) obj.y = 200; App.edgeKind[D.type] = obj.kind; }
       render(); persistSoon();
       if (f === 'kind' || f === 'op' || inp.type === 'checkbox') renderProps();

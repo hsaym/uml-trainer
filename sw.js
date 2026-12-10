@@ -1,8 +1,8 @@
 // Service Worker: speichert die App im Browser-Cache, damit sie auch offline startet.
-const CACHE = 'uml-trainer-v1.11';
+const CACHE = 'uml-trainer-v1.21';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
-  'js/core.js', 'js/app.js', 'js/tasks.js', 'js/check.js', 'js/extra.js', 'js/ui.js',
+  'js/core.js', 'js/app.js', 'js/tasks.js', 'js/tasks-ap2.js', 'js/check.js', 'js/extra.js', 'js/ui.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/favicon.png',
 ];
 
