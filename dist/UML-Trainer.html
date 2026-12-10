@@ -45,14 +45,26 @@ header .btn:hover{background:rgba(255,255,255,.12)}
 .taskHead .spacer{flex:1}
 .badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;background:var(--hover);color:var(--muted);border:1px solid var(--line)}
 .badge.lv1{background:#ecfdf3;color:#166534;border-color:#bbf7d0}
-.badge.lv2{background:var(--panel)beb;color:#92400e;border-color:#fde68a}
+.badge.lv2{background:#fffbeb;color:#92400e;border-color:#fde68a}
 .badge.lv3{background:#fef2f2;color:#991b1b;border-color:#fecaca}
-#taskBody{margin-top:8px;max-height:190px;overflow:auto;display:flex;gap:16px}
-#taskBody.hidden{display:none}
-#taskMain{flex:1;min-width:0}
+/* Aufgabentext steht oben in der rechten Infoleiste */
+#taskBody{flex:0 1 auto;max-height:55%;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px 12px 14px}
+#taskBody.hidden,#taskBody.hidden+#taskResizer{display:none}
+/* Trennlinie unter dem Aufgabentext: nach oben/unten ziehen = Höhe ändern */
+#taskResizer{flex:none;height:12px;cursor:row-resize;position:relative;touch-action:none}
+#taskResizer::before{content:"";position:absolute;left:0;right:0;top:4px;height:4px;background:var(--muted)}
+#taskResizer::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:34px;transform:translate(-50%,-50%) rotate(90deg);background:var(--ink);opacity:.75;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+#taskResizer:hover::before,#taskResizer.zieht::before,#taskResizer:hover::after,#taskResizer.zieht::after{background:var(--accent)}
+/* Erklärung zur Diagrammart auf-/zuklappen */
+.erklKnopf{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;cursor:pointer;font-family:inherit}
+.erklKnopf:hover{border-color:var(--accent)}
+.erkl[hidden]{display:none}
+#taskMain{flex:none;min-width:0}
+/* Überschrift „Aufgabe“: gleicher blauer Kasten wie die Diagrammart links (.palType) */
+#taskMain .paneHead,#props .paneHead{margin:0 0 8px}
 #taskTitle{font-weight:700;font-size:15px;margin-bottom:3px}
 #taskText{white-space:pre-line;line-height:1.5}
-#hintBox{flex:0 0 330px;display:flex;flex-direction:column;gap:6px}
+#hintBox{display:flex;flex-direction:column;gap:6px}
 #hintBox:empty{display:none}
 .hint{background:var(--warn-soft);border:1px solid #fcd9a5;border-radius:8px;padding:7px 9px;line-height:1.4}
 .hint b{color:var(--warn)}
@@ -85,7 +97,7 @@ main{flex:1;display:flex;min-height:0;position:relative}
 #split{flex:1;display:flex;min-height:0}
 #canvasWrap{flex:1 1 0;overflow:auto;position:relative;background:var(--bg);min-width:0}
 #canvas{display:block;background:var(--panel);touch-action:none}
-#emptyHint{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);color:#94a3b8;font-size:16px;text-align:center;pointer-events:none;line-height:1.6}
+#emptyHint{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);color:var(--muted);font-size:16px;text-align:center;pointer-events:none;line-height:1.6}
 #block{position:absolute;inset:0;background:rgba(238,241,246,.92);display:flex;align-items:center;justify-content:center;text-align:center;font-size:16px;color:var(--muted);padding:30px;line-height:1.6;z-index:5}
 #block[hidden]{display:none}
 #inlineEd{position:absolute;display:none;z-index:6;font-family:"Segoe UI",Arial,sans-serif;border:2px solid var(--accent);border-radius:5px;padding:4px 6px;resize:none;box-shadow:0 4px 14px rgba(0,0,0,.18);outline:none;line-height:1.3;background:var(--panel)}
@@ -101,18 +113,19 @@ main{flex:1;display:flex;min-height:0;position:relative}
 #props{flex:1;overflow:auto;padding:12px;min-height:0}
 /* Infoleiste zugeklappt: nur ein schmaler Streifen mit senkrechter Beschriftung */
 #propsPane.zu{width:34px !important}
-#propsPane.zu #props{display:none}
+#propsPane.zu #props,#propsPane.zu #taskBody,#propsPane.zu #taskResizer{display:none}
 .sideToggle{flex:none;display:flex;justify-content:flex-start;align-items:center;width:100%;background:var(--soft);border:0;border-bottom:1px solid var(--line);padding:5px 8px;color:var(--muted);cursor:pointer}
 .sideToggle svg,.palToggle svg{display:block}
 .sideToggle:hover{background:var(--hover);color:var(--accent)}
 #propsPane.zu .sideToggle{flex:1;flex-direction:column;justify-content:flex-start;padding:10px 0;border-bottom:0}
 /* Griff zum Ziehen der Breite */
-.resizer{flex:none;width:6px;cursor:col-resize;background:var(--panel);border-left:1px solid var(--line);border-right:1px solid var(--line);position:relative;z-index:2}
+.resizer{flex:none;width:9px;cursor:col-resize;background:var(--panel);border-left:1px solid var(--line);border-right:1px solid var(--line);position:relative;z-index:2}
 .resizer:hover,.resizer.zieht{background:var(--accent);border-color:var(--accent)}
-.resizer::after{content:"⋮";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:12px;color:var(--muted);pointer-events:none}
-.resizer:hover::after,.resizer.zieht::after{color:#fff}
+.resizer::after{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:6px;height:34px;background:var(--ink);opacity:.75;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;pointer-events:none}
+.resizer:hover::after,.resizer.zieht::after{background:#fff}
 .resizer.aus{display:none}
 body.zieht-breite{cursor:col-resize;user-select:none}
+body.zieht-hoehe{cursor:row-resize;user-select:none}
 body.zieht-breite iframe,body.zieht-breite svg{pointer-events:none}
 .ptitle{font-weight:700;font-size:15px;margin-bottom:4px}
 .pdesc{color:var(--muted);font-size:13px;line-height:1.45;margin:0 0 10px}
@@ -369,6 +382,15 @@ code.kopier{cursor:copy;display:inline-block;margin:3px 0;border:1px dashed var(
 .ico-cloud{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z'/%3E%3C/svg%3E")}
 .ico-warn{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3L2 20h20z'/%3E%3Cpath d='M12 10v4M12 17h.01'/%3E%3C/svg%3E")}
 .ico-half{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M12 4v16'/%3E%3C/svg%3E")}
+.ico-chev-left{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/svg%3E")}
+.ico-chev-right{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E")}
+.ico-chev-up{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 15l7-7 7 7'/%3E%3C/svg%3E")}
+.ico-chev-down{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E")}
+.ico-zoom-in{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L21 21M7.5 10.5h6M10.5 7.5v6'/%3E%3C/svg%3E")}
+.ico-zoom-out{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L21 21M7.5 10.5h6'/%3E%3C/svg%3E")}
+.ico-corner{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 19V7h14M15 4l3 3-3 3'/%3E%3C/svg%3E")}
+.ico-text{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 6V4h14v2M12 4v16M9 20h6'/%3E%3C/svg%3E")}
+.ico-grip,.resizer,#taskResizer{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 54' fill='%23000'%3E%3Ccircle cx='5' cy='5' r='3.2'/%3E%3Ccircle cx='5' cy='16' r='3.2'/%3E%3Ccircle cx='5' cy='27' r='3.2'/%3E%3Ccircle cx='5' cy='38' r='3.2'/%3E%3Ccircle cx='5' cy='49' r='3.2'/%3E%3C/svg%3E")}
 .ico-info{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v6M12 7.5h.01'/%3E%3C/svg%3E")}
 
 </style>
@@ -381,7 +403,7 @@ code.kopier{cursor:copy;display:inline-block;margin:3px 0;border:1px dashed var(
 <header>
   <div class="brand"><span class="logo"></span>UML-Trainer<small>für die IHK-Prüfung FIAE</small></div>
   <nav id="typeTabs"></nav>
-  <div class="menuWrap"><button id="btnFile" class="btn" title="Speichern und Öffnen"><i class="ico ico-save"></i> Datei ▾</button>
+  <div class="menuWrap"><button id="btnFile" class="btn" title="Speichern und Öffnen"><i class="ico ico-save"></i> Datei <i class="ico ico-chev-down"></i></button>
     <div id="fileMenu" class="menu" hidden>
       <button data-act="png"><i class="ico ico-image"></i> Zeichnung als Bild speichern (PNG)</button>
       <button data-act="drawing"><i class="ico ico-file"></i> Zeichnung als Datei speichern</button>
@@ -397,9 +419,9 @@ code.kopier{cursor:copy;display:inline-block;margin:3px 0;border:1px dashed var(
 
 <section id="taskBar">
   <div class="taskHead">
-    <button id="btnPrev" class="btn small" title="Vorherige Aufgabe">◀</button>
+    <button id="btnPrev" class="btn small" title="Vorherige Aufgabe" aria-label="Vorherige Aufgabe"><i class="ico ico-chev-left"></i></button>
     <select id="taskSelect" title="Aufgabe auswählen"></select>
-    <button id="btnNext" class="btn small" title="Nächste Aufgabe">▶</button>
+    <button id="btnNext" class="btn small" title="Nächste Aufgabe" aria-label="Nächste Aufgabe"><i class="ico ico-chev-right"></i></button>
     <span id="taskBadges"></span>
     <span class="spacer"></span>
     <button id="btnHint" class="btn"><i class="ico ico-bulb"></i> Hinweis</button>
@@ -407,7 +429,7 @@ code.kopier{cursor:copy;display:inline-block;margin:3px 0;border:1px dashed var(
     <button id="btnAI" class="btn" title="Freiwillig: Zeichnung von einer KI bewerten lassen – lokal auf deinem PC (Ollama) oder über einen KI-Dienst deiner Wahl"><i class="ico ico-ai"></i> Mit KI prüfen</button>
     <button id="btnSolution" class="btn"><i class="ico ico-eye"></i> Lösung anzeigen</button>
     <button id="btnReset" class="btn ghost" title="Alle Elemente dieser Aufgabe löschen"><i class="ico ico-trash"></i> Leeren</button>
-    <button id="btnCollapse" class="btn small ghost" title="Aufgabentext ein-/ausblenden">▲</button>
+    <button id="btnCollapse" class="btn small ghost" title="Aufgabentext ein-/ausblenden" aria-label="Aufgabentext ein-/ausblenden"><i class="ico ico-chev-up"></i></button>
   </div>
   <div id="customBar" hidden>
     <b>Eigene Aufgaben:</b>
@@ -421,14 +443,6 @@ code.kopier{cursor:copy;display:inline-block;margin:3px 0;border:1px dashed var(
     <button id="cImport" class="btn small"><i class="ico ico-upload"></i> Aufgaben importieren</button>
     <span id="cSolState" class="badge"></span>
   </div>
-  <div id="taskBody">
-    <div id="taskMain">
-      <div id="taskTitle"></div>
-      <div id="taskText"></div>
-      <div id="mixChooser"></div>
-    </div>
-    <div id="hintBox"></div>
-  </div>
 </section>
 
 <main>
@@ -441,9 +455,9 @@ code.kopier{cursor:copy;display:inline-block;margin:3px 0;border:1px dashed var(
       <button id="btnUndo" class="btn small" title="Rückgängig (Strg+Z)"><i class="ico ico-undo"></i> Rückgängig</button>
       <button id="btnRedo" class="btn small" title="Wiederholen (Strg+Y)"><i class="ico ico-redo"></i></button>
       <span class="sep"></span>
-      <button id="btnZoomOut" class="btn small" title="Verkleinern">−</button>
+      <button id="btnZoomOut" class="btn small" title="Verkleinern" aria-label="Verkleinern"><i class="ico ico-zoom-out"></i></button>
       <span id="zoomLabel">100%</span>
-      <button id="btnZoomIn" class="btn small" title="Vergrößern">+</button>
+      <button id="btnZoomIn" class="btn small" title="Vergrößern" aria-label="Vergrößern"><i class="ico ico-zoom-in"></i></button>
       <button id="btnFit" class="btn small" title="Ganze Zeichnung zeigen"><i class="ico ico-fit"></i> Alles</button>
       <span class="sep"></span>
       <button id="btnDelete" class="btn small" title="Auswahl löschen (Entf)"><i class="ico ico-x"></i> Löschen</button>
@@ -463,7 +477,7 @@ code.kopier{cursor:copy;display:inline-block;margin:3px 0;border:1px dashed var(
         <div id="block" hidden></div>
       </div>
       <div id="solPane" hidden>
-        <div class="spHead"><b>Musterlösung</b><span id="spTitle"></span><button id="spZoomOut" class="btn small" title="Kleiner">−</button><button id="spZoomIn" class="btn small" title="Größer">+</button><button id="spClose" class="btn small"><i class="ico ico-x"></i> Schließen</button></div>
+        <div class="spHead"><b>Musterlösung</b><span id="spTitle"></span><button id="spZoomOut" class="btn small" title="Kleiner" aria-label="Kleiner"><i class="ico ico-zoom-out"></i></button><button id="spZoomIn" class="btn small" title="Größer" aria-label="Größer"><i class="ico ico-zoom-in"></i></button><button id="spClose" class="btn small"><i class="ico ico-x"></i> Schließen</button></div>
         <div class="spBody"><svg id="solSvg" xmlns="http://www.w3.org/2000/svg"></svg></div>
         <div id="spExplain"></div>
       </div>
@@ -472,6 +486,16 @@ code.kopier{cursor:copy;display:inline-block;margin:3px 0;border:1px dashed var(
   <div id="propsResizer" class="resizer" title="Ziehen = Breite der Infoleiste ändern · Doppelklick = Standardbreite"></div>
   <aside id="propsPane">
     <button id="propsToggle" class="sideToggle" title="Infoleiste zuklappen" aria-label="Infoleiste zuklappen"></button>
+    <div id="taskBody">
+      <div id="taskMain">
+        <h3 class="palType paneHead">Aufgabe</h3>
+        <div id="taskTitle"></div>
+        <div id="taskText"></div>
+        <div id="mixChooser"></div>
+      </div>
+      <div id="hintBox"></div>
+    </div>
+    <div id="taskResizer" title="Ziehen = Höhe des Aufgabentexts ändern · Doppelklick = Standardhöhe"></div>
     <div id="props"></div>
   </aside>
   <div id="resultDrawer" hidden>
@@ -1165,9 +1189,9 @@ function pfeilLeiste() {
     let h = '';
     if (kinds.length > 1) h += `<select data-b="kind" title="Art der Verbindung">${kinds.map(k => `<option value="${k}"${e.kind === k ? ' selected' : ''}>${esc(EK[k].name)}</option>`).join('')}</select>`;
     if (e.kind !== 'aclink' && e.kind !== 'noteLink') h += `<button data-b="rev" title="Richtung umkehren">${ic('swap')}</button>`;
-    if (freierPfeil(e)) h += `<button data-b="orth" class="${e.orth ? 'an' : ''}" title="${e.orth ? 'Rechtwinklig an – klicken für gerade Linie' : 'Rechtwinklig führen (nur waagerecht/senkrecht)'}">⌐</button>`;
-    if (EK[e.kind].msg) h += `<button data-b="up" title="Nachricht früher">▲</button><button data-b="down" title="Nachricht später">▼</button>`;
-    if (e.kind !== 'aclink' && e.kind !== 'noteLink') h += `<button data-b="text" title="Beschriftung schreiben">A</button>`;
+    if (freierPfeil(e)) h += `<button data-b="orth" class="${e.orth ? 'an' : ''}" title="${e.orth ? 'Rechtwinklig an – klicken für gerade Linie' : 'Rechtwinklig führen (nur waagerecht/senkrecht)'}">${ic('corner')}</button>`;
+    if (EK[e.kind].msg) h += `<button data-b="up" title="Nachricht früher">${ic('chev-up')}</button><button data-b="down" title="Nachricht später">${ic('chev-down')}</button>`;
+    if (e.kind !== 'aclink' && e.kind !== 'noteLink') h += `<button data-b="text" title="Beschriftung schreiben">${ic('text')}</button>`;
     h += `<button data-b="del" title="Pfeil löschen">${ic('x')}</button>`;
     bar.innerHTML = h;
     const sel = bar.querySelector('select');
@@ -1968,7 +1992,7 @@ function renderPalette() {
   h += `<h3>Verbindungen</h3><div class="pgrid">${T.edges.map(edgeItem).join('')}</div>`;
   const moreN = T.more || [], moreE = T.edgesMore || [];
   if (moreN.length || moreE.length) {
-    h += `<button class="palMore" id="palMore" title="Seltene Elemente ein-/ausblenden">${open ? '▾' : '▸'} Weitere <small>(${moreN.length + moreE.length})</small></button>`;
+    h += `<button class="palMore" id="palMore" title="Seltene Elemente ein-/ausblenden">${ic(open ? 'chev-down' : 'chev-right')} Weitere <small>(${moreN.length + moreE.length})</small></button>`;
     if (open) h += `<div class="pgrid">${moreN.map(nodeItem).join('')}${moreE.map(edgeItem).join('')}</div>`;
   }
   h += `<div class="palHelp">Ziehen oder anklicken = einfügen.<br>Verbindung: Werkzeug anklicken, dann mit gedrückter Maustaste vom Start- zum Ziel-Element ziehen (oder beide nacheinander anklicken).${App.diagType === 'class' ? '<br>Raute und Dreieck sitzen am <b>Ziel</b>: also vom Teil zum Ganzen und von der Unterklasse zur Oberklasse ziehen.' : ''}</div>`;
@@ -2143,7 +2167,7 @@ function renderProps() {
     if (freierPfeil(e)) h += `<label class="pf"><span>Linienführung</span><select id="pOrth"><option value="">gerade (schräg erlaubt)</option><option value="1"${e.orth ? ' selected' : ''}>rechtwinklig (nur waagerecht/senkrecht)</option></select></label>`;
     h += '<div class="pbtns">';
     if (e.kind !== 'aclink' && e.kind !== 'noteLink') h += `<button class="btn small" id="pRev">${ic('swap')} Richtung umkehren</button>`;
-    if (EK[e.kind].msg) h += `<button class="btn small" id="pUp">▲ früher</button><button class="btn small" id="pDown">▼ später</button>`;
+    if (EK[e.kind].msg) h += `<button class="btn small" id="pUp">${ic('chev-up')} früher</button><button class="btn small" id="pDown">${ic('chev-down')} später</button>`;
     else if (e.pts && e.pts.length) h += `<button class="btn small" id="pStraight">Knicke entfernen</button>`;
     if (e.fa || e.ta) h += `<button class="btn small" id="pAnker" title="Der Pfeil sucht sich den Andockpunkt am Rand wieder selbst">Andockpunkte automatisch</button>`;
     if (e.off && Object.values(e.off).some(o => o && (o.x || o.y))) h += `<button class="btn small" id="pLabReset" title="Verschobene Beschriftungen wieder an ihren Standardplatz setzen">Beschriftung zurücksetzen</button>`;
@@ -2166,7 +2190,10 @@ function renderProps() {
   }
   // nichts ausgewählt
   const T = TYPES[type];
-  h += `<div class="ptitle">${esc(T.name)}</div><p class="pdesc">${esc(T.what)}</p>`;
+  // Blauer Kasten = Knopf: Erklärung darunter auf- und zuklappen (Zustand bleibt gespeichert)
+  const erklZu = !!LS.get('erklZu');
+  h += `<button type="button" class="palType paneHead erklKnopf" id="pErkl" aria-expanded="${!erklZu}" title="${erklZu ? 'Erklärung aufklappen' : 'Erklärung zuklappen'}">${esc(T.name)} ${ic(erklZu ? 'chev-down' : 'chev-up')}</button>`;
+  h += `<div class="erkl"${erklZu ? ' hidden' : ''}><p class="pdesc">${esc(T.what)}</p>`;
   h += `<div class="ptitle" style="font-size:13px">Merksätze</div><ul class="plist">${T.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
   h += `<div class="ptitle" style="font-size:13px">Bedienung</div><ul class="plist">
     <li>Element anklicken = auswählen, hier bearbeiten</li>
@@ -2175,8 +2202,9 @@ function renderProps() {
     <li><span class="kbd">Strg</span>+<span class="kbd">Z</span> = rückgängig</li>
     <li><span class="kbd">Esc</span> = Verbinden beenden</li>
     <li>Pfeiltasten = Element fein verschieben</li></ul>`;
-  h += `<p class="pdesc">Deine Zeichnung wird automatisch in diesem Browser gespeichert.</p>`;
+  h += `<p class="pdesc">Deine Zeichnung wird automatisch in diesem Browser gespeichert.</p></div>`;
   el.innerHTML = h;
+  $('#pErkl').onclick = () => { LS.set('erklZu', !erklZu); renderProps(); };
 }
 function bindFields(obj) {
   $('#props').querySelectorAll('[data-f]').forEach(inp => {
@@ -3886,7 +3914,7 @@ function renderHints() {
 function updateBlock() {
   const b = $('#block');
   if (App.task && App.task.placeholder) { b.hidden = false; b.innerHTML = 'Du hast noch keine eigene Aufgabe.<br><br><button class="btn primary" onclick="openTaskDialog()">' + ic('plus') + ' Neue Aufgabe anlegen</button>'; }
-  else if (!App.diagType) { b.hidden = false; b.innerHTML = 'Wähle oben zuerst aus, welche <b>Diagrammart</b> zu dieser Aufgabe passt.<br>Danach bekommst du die passenden Werkzeuge.'; }
+  else if (!App.diagType) { b.hidden = false; b.innerHTML = 'Wähle rechts unter der Aufgabe zuerst aus, welche <b>Diagrammart</b> zu dieser Aufgabe passt.<br>Danach bekommst du die passenden Werkzeuge.'; }
   else b.hidden = true;
   const sb = $('#solBanner');
   sb.hidden = !App.editSol;
@@ -3895,8 +3923,14 @@ function updateBlock() {
 }
 function renderAll() {
   renderTabs(); renderTaskSelect(); renderTaskCard(); renderPalette(); render(); renderProps(); updateStatus(); updateBlock();
+  // Muss noch die Diagrammart gewählt werden, muss die Auswahl (rechts) sichtbar sein
+  if (App.task && !App.task.placeholder && isChoose() && !App.diagType && !App.editSol) { App.collapsed = false; infoleisteOeffnen(); }
+  zeigeAufgabeKnopf();
+}
+// Knopf zum Ein-/Ausblenden des Aufgabentexts passend zum Zustand beschriften
+function zeigeAufgabeKnopf() {
   $('#taskBody').classList.toggle('hidden', App.collapsed);
-  $('#btnCollapse').textContent = App.collapsed ? '▼ Aufgabe' : '▲';
+  $('#btnCollapse').innerHTML = App.collapsed ? ic('chev-down') + ' Aufgabe' : ic('chev-up');
 }
 function loadDrawing() {
   const saved = App.diagType ? LS.get('draw.' + ctxKey()) : null;
@@ -4022,15 +4056,15 @@ function openHelp() {
   <h3>So arbeitest du mit dem Programm</h3>
   <ol>
     <li><b>Diagrammart wählen:</b> oben über die Reiter. Unter „Gemischt“ entscheidest du selbst, welche Art passt.</li>
-    <li><b>Aufgabe lesen:</b> Wähle mit der Liste (oder ◀ ▶) eine Aufgabe. Überlege zuerst selbst, welche Elemente du brauchst.</li>
+    <li><b>Aufgabe lesen:</b> Wähle mit der Liste (oder ${ic('chev-left')} ${ic('chev-right')}) eine Aufgabe. Der Aufgabentext und deine Hinweise stehen rechts oben in der Infoleiste (mit ${ic('chev-up')} ein-/ausblenden). Überlege zuerst selbst, welche Elemente du brauchst.</li>
     <li><b>Elemente einfügen:</b> Ziehe ein Element aus der linken Leiste auf die Zeichenfläche – oder klicke es einfach an.</li>
     <li><b>Text ändern:</b> Doppelklick auf das Element (bei Klassen direkt in den Bereich Name, Attribute oder Methoden). Oder rechts unter „Eigenschaften“. <span class="kbd">Eingabetaste</span> = fertig, <span class="kbd">Umschalt</span>+<span class="kbd">Eingabetaste</span> = neue Zeile, <span class="kbd">Esc</span> = abbrechen.</li>
     <li><b>Verschieben und Größe:</b> Element mit der Maus ziehen. An den blauen Ecken die Größe ändern, an den Seitenmitten nur die Breite oder nur die Höhe.</li>
-    <li><b>Verbinden:</b> Links eine Verbindungsart anklicken → mit gedrückter Maustaste vom Start-Element zum Ziel-Element ziehen (oder beide nacheinander anklicken). Du kannst das Werkzeug auch direkt aus der Leiste auf das Start-Element ziehen. Bei Aggregation und Komposition ziehst du <b>vom Teil zum Ganzen</b>, die Raute landet am Ganzen. Der Modus bleibt aktiv, bis du <span class="kbd">Esc</span> drückst. <i>Oder schneller:</i> Element anklicken. An allen vier Seiten erscheinen runde Pfeile. Pfeil bis zum Ziel <b>ziehen</b> = Verbindung (an einem blauen Punkt am Ziel loslassen = genau dort andocken). Pfeil nur <b>anklicken</b> = neues Element in diese Richtung, schon verbunden. Im Sequenzdiagramm gibt es stattdessen das blaue <b>⊕</b>.</li>
-    <li><b>Pfeile bearbeiten:</b> Pfeil anklicken. Über dem Pfeil erscheint eine kleine Leiste: Art, Richtung umkehren, ⌐ rechtwinklig, A Beschriftung, Löschen. Pfeil ziehen = Knick einfügen (rastet waagerecht/senkrecht ein). Doppelklick auf einen Knickpunkt = Knick entfernen. Runden Endpunkt auf ein anderes Element ziehen = umhängen, an eine Stelle am Rand ziehen = dort andocken, Doppelklick darauf = wieder automatisch. Beschriftungen und Multiplizitäten kannst du anfassen und verschieben. Verbundene Pfeile wandern mit, wenn du ein Element bewegst.</li>
-    <li><b>Sequenzdiagramm:</b> Nachrichten am blauen Quadrat nach oben/unten ziehen oder rechts „▲ früher / ▼ später“ benutzen.</li>
+    <li><b>Verbinden:</b> Links eine Verbindungsart anklicken → mit gedrückter Maustaste vom Start-Element zum Ziel-Element ziehen (oder beide nacheinander anklicken). Du kannst das Werkzeug auch direkt aus der Leiste auf das Start-Element ziehen. Bei Aggregation und Komposition ziehst du <b>vom Teil zum Ganzen</b>, die Raute landet am Ganzen. Der Modus bleibt aktiv, bis du <span class="kbd">Esc</span> drückst. <i>Oder schneller:</i> Element anklicken. An allen vier Seiten erscheinen runde Pfeile. Pfeil bis zum Ziel <b>ziehen</b> = Verbindung (an einem blauen Punkt am Ziel loslassen = genau dort andocken). Pfeil nur <b>anklicken</b> = neues Element in diese Richtung, schon verbunden. Im Sequenzdiagramm gibt es stattdessen den blauen runden Knopf mit ${ic('plus')}.</li>
+    <li><b>Pfeile bearbeiten:</b> Pfeil anklicken. Über dem Pfeil erscheint eine kleine Leiste: Art, ${ic('swap')} Richtung umkehren, ${ic('corner')} rechtwinklig, ${ic('text')} Beschriftung, ${ic('x')} Löschen. Pfeil ziehen = Knick einfügen (rastet waagerecht/senkrecht ein). Doppelklick auf einen Knickpunkt = Knick entfernen. Runden Endpunkt auf ein anderes Element ziehen = umhängen, an eine Stelle am Rand ziehen = dort andocken, Doppelklick darauf = wieder automatisch. Beschriftungen und Multiplizitäten kannst du anfassen und verschieben. Verbundene Pfeile wandern mit, wenn du ein Element bewegst.</li>
+    <li><b>Sequenzdiagramm:</b> Nachrichten am blauen Quadrat nach oben/unten ziehen oder rechts „${ic('chev-up')} früher“ / „${ic('chev-down')} später“ benutzen.</li>
     <li><b>Löschen:</b> <span class="kbd">Entf</span> oder „Löschen“. <b>Rückgängig:</b> <span class="kbd">Strg</span>+<span class="kbd">Z</span>, wiederholen: <span class="kbd">Strg</span>+<span class="kbd">Y</span>.</li>
-    <li><b>Ansicht:</b> Freie Fläche ziehen = verschieben. <span class="kbd">Strg</span> + Mausrad = vergrößern/verkleinern. „Alles“ zeigt die ganze Zeichnung. Mit „Dunkel“ oben rechts wechselst du zum dunklen Aussehen, mit „Hell“ wieder zurück. <b>Seitenleisten:</b> Den schmalen Rand mit ⋮ neben einer Leiste ziehen = breiter/schmaler, Doppelklick darauf = Standardbreite. Das Leisten-Symbol oben in jeder Leiste klappt sie zu und wieder auf.</li>
+    <li><b>Ansicht:</b> Freie Fläche ziehen = verschieben. <span class="kbd">Strg</span> + Mausrad = vergrößern/verkleinern. „Alles“ zeigt die ganze Zeichnung. Mit „Dunkel“ oben rechts wechselst du zum dunklen Aussehen, mit „Hell“ wieder zurück. <b>Seitenleisten:</b> Den schmalen Rand mit ${ic('grip')} neben einer Leiste ziehen = breiter/schmaler, Doppelklick darauf = Standardbreite. Das Leisten-Symbol oben in jeder Leiste klappt sie zu und wieder auf.</li>
     <li><b>Hinweis</b> zeigt Schritt für Schritt einen Tipp, ohne die ganze Lösung zu verraten. <b>Lösung prüfen</b> prüft deine Zeichnung. <b>Lösung anzeigen</b> öffnet die Musterlösung neben deiner Zeichnung.</li>
   </ol>
   <p>Deine Zeichnungen werden <b>automatisch gespeichert</b> (auf diesem PC). Gelöste Aufgaben werden in der Liste als „gelöst“ markiert.</p>
@@ -4067,8 +4101,14 @@ $('#mixChooser').addEventListener('click', ev => { const b = ev.target.closest('
 $('#btnHint').onclick = () => {
   const list = hintList();
   if (App.hintIdx >= list.length) { toast('Alle Hinweise sind schon sichtbar. Wenn du nicht weiterkommst, schau dir die Musterlösung an.'); return; }
-  App.hintIdx++; App.collapsed = false; $('#taskBody').classList.remove('hidden'); $('#btnCollapse').textContent = '▲'; renderHints();
+  App.hintIdx++; App.collapsed = false; zeigeAufgabeKnopf(); renderHints();
+  infoleisteOeffnen();
 };
+// Aufgabe und Hinweise stehen in der rechten Infoleiste: ist sie zugeklappt, wird sie geöffnet
+function infoleisteOeffnen() {
+  if (!LS.get('propsZu')) return;
+  LS.set('propsZu', false); infoleisteAnwenden(); nachBreitenAenderung();
+}
 $('#btnCheck').onclick = runCheck;
 $('#btnAI').onclick = aiCheck;
 $('#rdAgain').onclick = runCheck;
@@ -4080,7 +4120,7 @@ $('#btnReset').onclick = () => {
   pushUndo(); D.nodes = []; D.edges = []; App.sel = null; render(); renderProps(); persistSoon(); closeResult();
   toast('Zeichnung geleert. Mit Strg+Z (Rückgängig) holst du sie zurück.');
 };
-$('#btnCollapse').onclick = () => { App.collapsed = !App.collapsed; $('#taskBody').classList.toggle('hidden', App.collapsed); $('#btnCollapse').textContent = App.collapsed ? '▼ Aufgabe' : '▲'; };
+$('#btnCollapse').onclick = () => { App.collapsed = !App.collapsed; zeigeAufgabeKnopf(); if (!App.collapsed) infoleisteOeffnen(); };
 $('#btnSelectMode').onclick = () => { if (App.mode === 'connect') endConnectMode(); };
 $('#btnUndo').onclick = undo;
 $('#btnRedo').onclick = redo;
@@ -4132,6 +4172,33 @@ $('#propsToggle').onclick = () => { LS.set('propsZu', !LS.get('propsZu')); infol
 ziehGriff($('#propsResizer'), $('#propsPane'), -1, 200, 640, 'propsW', infoleisteAnwenden);
 ziehGriff($('#palResizer'), $('#palette'), 1, 150, 420, 'palW', renderPalette);
 infoleisteAnwenden();
+
+/* Trennlinie unter dem Aufgabentext: nach oben/unten ziehen = Höhe ändern, Doppelklick = Standardhöhe */
+function aufgabeHoeheAnwenden() {
+  const h = LS.get('taskH'), tb = $('#taskBody');
+  tb.style.height = h ? h + 'px' : '';
+  tb.style.maxHeight = h ? 'calc(100% - 90px)' : '';   // unten bleibt immer etwas Platz für die Infos
+}
+(function () {
+  const griff = $('#taskResizer'), tb = $('#taskBody');
+  griff.addEventListener('pointerdown', ev => {
+    if (ev.button !== 0) return;
+    ev.preventDefault();
+    const y0 = ev.clientY, h0 = tb.getBoundingClientRect().height;
+    const hMax = $('#propsPane').getBoundingClientRect().height - 90;
+    tb.style.maxHeight = 'calc(100% - 90px)';
+    griff.setPointerCapture(ev.pointerId); griff.classList.add('zieht'); document.body.classList.add('zieht-hoehe');
+    const bewegen = e => { tb.style.height = clamp(Math.round(h0 + e.clientY - y0), 60, Math.max(60, hMax)) + 'px'; };
+    const loslassen = () => {
+      griff.removeEventListener('pointermove', bewegen); griff.removeEventListener('pointerup', loslassen); griff.removeEventListener('pointercancel', loslassen);
+      griff.classList.remove('zieht'); document.body.classList.remove('zieht-hoehe');
+      LS.set('taskH', Math.round(tb.getBoundingClientRect().height));
+    };
+    griff.addEventListener('pointermove', bewegen); griff.addEventListener('pointerup', loslassen); griff.addEventListener('pointercancel', loslassen);
+  });
+  griff.addEventListener('dblclick', () => { LS.set('taskH', null); aufgabeHoeheAnwenden(); });
+  aufgabeHoeheAnwenden();
+})();
 $('#mClose').onclick = closeModal;
 $('#modal').addEventListener('click', ev => { if (ev.target.id === 'modal') closeModal(); });
 

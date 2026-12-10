@@ -84,9 +84,9 @@ function pfeilLeiste() {
     let h = '';
     if (kinds.length > 1) h += `<select data-b="kind" title="Art der Verbindung">${kinds.map(k => `<option value="${k}"${e.kind === k ? ' selected' : ''}>${esc(EK[k].name)}</option>`).join('')}</select>`;
     if (e.kind !== 'aclink' && e.kind !== 'noteLink') h += `<button data-b="rev" title="Richtung umkehren">${ic('swap')}</button>`;
-    if (freierPfeil(e)) h += `<button data-b="orth" class="${e.orth ? 'an' : ''}" title="${e.orth ? 'Rechtwinklig an – klicken für gerade Linie' : 'Rechtwinklig führen (nur waagerecht/senkrecht)'}">⌐</button>`;
-    if (EK[e.kind].msg) h += `<button data-b="up" title="Nachricht früher">▲</button><button data-b="down" title="Nachricht später">▼</button>`;
-    if (e.kind !== 'aclink' && e.kind !== 'noteLink') h += `<button data-b="text" title="Beschriftung schreiben">A</button>`;
+    if (freierPfeil(e)) h += `<button data-b="orth" class="${e.orth ? 'an' : ''}" title="${e.orth ? 'Rechtwinklig an – klicken für gerade Linie' : 'Rechtwinklig führen (nur waagerecht/senkrecht)'}">${ic('corner')}</button>`;
+    if (EK[e.kind].msg) h += `<button data-b="up" title="Nachricht früher">${ic('chev-up')}</button><button data-b="down" title="Nachricht später">${ic('chev-down')}</button>`;
+    if (e.kind !== 'aclink' && e.kind !== 'noteLink') h += `<button data-b="text" title="Beschriftung schreiben">${ic('text')}</button>`;
     h += `<button data-b="del" title="Pfeil löschen">${ic('x')}</button>`;
     bar.innerHTML = h;
     const sel = bar.querySelector('select');
@@ -887,7 +887,7 @@ function renderPalette() {
   h += `<h3>Verbindungen</h3><div class="pgrid">${T.edges.map(edgeItem).join('')}</div>`;
   const moreN = T.more || [], moreE = T.edgesMore || [];
   if (moreN.length || moreE.length) {
-    h += `<button class="palMore" id="palMore" title="Seltene Elemente ein-/ausblenden">${open ? '▾' : '▸'} Weitere <small>(${moreN.length + moreE.length})</small></button>`;
+    h += `<button class="palMore" id="palMore" title="Seltene Elemente ein-/ausblenden">${ic(open ? 'chev-down' : 'chev-right')} Weitere <small>(${moreN.length + moreE.length})</small></button>`;
     if (open) h += `<div class="pgrid">${moreN.map(nodeItem).join('')}${moreE.map(edgeItem).join('')}</div>`;
   }
   h += `<div class="palHelp">Ziehen oder anklicken = einfügen.<br>Verbindung: Werkzeug anklicken, dann mit gedrückter Maustaste vom Start- zum Ziel-Element ziehen (oder beide nacheinander anklicken).${App.diagType === 'class' ? '<br>Raute und Dreieck sitzen am <b>Ziel</b>: also vom Teil zum Ganzen und von der Unterklasse zur Oberklasse ziehen.' : ''}</div>`;
@@ -1062,7 +1062,7 @@ function renderProps() {
     if (freierPfeil(e)) h += `<label class="pf"><span>Linienführung</span><select id="pOrth"><option value="">gerade (schräg erlaubt)</option><option value="1"${e.orth ? ' selected' : ''}>rechtwinklig (nur waagerecht/senkrecht)</option></select></label>`;
     h += '<div class="pbtns">';
     if (e.kind !== 'aclink' && e.kind !== 'noteLink') h += `<button class="btn small" id="pRev">${ic('swap')} Richtung umkehren</button>`;
-    if (EK[e.kind].msg) h += `<button class="btn small" id="pUp">▲ früher</button><button class="btn small" id="pDown">▼ später</button>`;
+    if (EK[e.kind].msg) h += `<button class="btn small" id="pUp">${ic('chev-up')} früher</button><button class="btn small" id="pDown">${ic('chev-down')} später</button>`;
     else if (e.pts && e.pts.length) h += `<button class="btn small" id="pStraight">Knicke entfernen</button>`;
     if (e.fa || e.ta) h += `<button class="btn small" id="pAnker" title="Der Pfeil sucht sich den Andockpunkt am Rand wieder selbst">Andockpunkte automatisch</button>`;
     if (e.off && Object.values(e.off).some(o => o && (o.x || o.y))) h += `<button class="btn small" id="pLabReset" title="Verschobene Beschriftungen wieder an ihren Standardplatz setzen">Beschriftung zurücksetzen</button>`;
@@ -1085,7 +1085,10 @@ function renderProps() {
   }
   // nichts ausgewählt
   const T = TYPES[type];
-  h += `<div class="ptitle">${esc(T.name)}</div><p class="pdesc">${esc(T.what)}</p>`;
+  // Blauer Kasten = Knopf: Erklärung darunter auf- und zuklappen (Zustand bleibt gespeichert)
+  const erklZu = !!LS.get('erklZu');
+  h += `<button type="button" class="palType paneHead erklKnopf" id="pErkl" aria-expanded="${!erklZu}" title="${erklZu ? 'Erklärung aufklappen' : 'Erklärung zuklappen'}">${esc(T.name)} ${ic(erklZu ? 'chev-down' : 'chev-up')}</button>`;
+  h += `<div class="erkl"${erklZu ? ' hidden' : ''}><p class="pdesc">${esc(T.what)}</p>`;
   h += `<div class="ptitle" style="font-size:13px">Merksätze</div><ul class="plist">${T.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
   h += `<div class="ptitle" style="font-size:13px">Bedienung</div><ul class="plist">
     <li>Element anklicken = auswählen, hier bearbeiten</li>
@@ -1094,8 +1097,9 @@ function renderProps() {
     <li><span class="kbd">Strg</span>+<span class="kbd">Z</span> = rückgängig</li>
     <li><span class="kbd">Esc</span> = Verbinden beenden</li>
     <li>Pfeiltasten = Element fein verschieben</li></ul>`;
-  h += `<p class="pdesc">Deine Zeichnung wird automatisch in diesem Browser gespeichert.</p>`;
+  h += `<p class="pdesc">Deine Zeichnung wird automatisch in diesem Browser gespeichert.</p></div>`;
   el.innerHTML = h;
+  $('#pErkl').onclick = () => { LS.set('erklZu', !erklZu); renderProps(); };
 }
 function bindFields(obj) {
   $('#props').querySelectorAll('[data-f]').forEach(inp => {

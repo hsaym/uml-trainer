@@ -36,14 +36,26 @@ header .btn:hover{background:rgba(255,255,255,.12)}
 .taskHead .spacer{flex:1}
 .badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;background:var(--hover);color:var(--muted);border:1px solid var(--line)}
 .badge.lv1{background:#ecfdf3;color:#166534;border-color:#bbf7d0}
-.badge.lv2{background:var(--panel)beb;color:#92400e;border-color:#fde68a}
+.badge.lv2{background:#fffbeb;color:#92400e;border-color:#fde68a}
 .badge.lv3{background:#fef2f2;color:#991b1b;border-color:#fecaca}
-#taskBody{margin-top:8px;max-height:190px;overflow:auto;display:flex;gap:16px}
-#taskBody.hidden{display:none}
-#taskMain{flex:1;min-width:0}
+/* Aufgabentext steht oben in der rechten Infoleiste */
+#taskBody{flex:0 1 auto;max-height:55%;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px 12px 14px}
+#taskBody.hidden,#taskBody.hidden+#taskResizer{display:none}
+/* Trennlinie unter dem Aufgabentext: nach oben/unten ziehen = Höhe ändern */
+#taskResizer{flex:none;height:12px;cursor:row-resize;position:relative;touch-action:none}
+#taskResizer::before{content:"";position:absolute;left:0;right:0;top:4px;height:4px;background:var(--muted)}
+#taskResizer::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:34px;transform:translate(-50%,-50%) rotate(90deg);background:var(--ink);opacity:.75;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+#taskResizer:hover::before,#taskResizer.zieht::before,#taskResizer:hover::after,#taskResizer.zieht::after{background:var(--accent)}
+/* Erklärung zur Diagrammart auf-/zuklappen */
+.erklKnopf{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;cursor:pointer;font-family:inherit}
+.erklKnopf:hover{border-color:var(--accent)}
+.erkl[hidden]{display:none}
+#taskMain{flex:none;min-width:0}
+/* Überschrift „Aufgabe“: gleicher blauer Kasten wie die Diagrammart links (.palType) */
+#taskMain .paneHead,#props .paneHead{margin:0 0 8px}
 #taskTitle{font-weight:700;font-size:15px;margin-bottom:3px}
 #taskText{white-space:pre-line;line-height:1.5}
-#hintBox{flex:0 0 330px;display:flex;flex-direction:column;gap:6px}
+#hintBox{display:flex;flex-direction:column;gap:6px}
 #hintBox:empty{display:none}
 .hint{background:var(--warn-soft);border:1px solid #fcd9a5;border-radius:8px;padding:7px 9px;line-height:1.4}
 .hint b{color:var(--warn)}
@@ -76,7 +88,7 @@ main{flex:1;display:flex;min-height:0;position:relative}
 #split{flex:1;display:flex;min-height:0}
 #canvasWrap{flex:1 1 0;overflow:auto;position:relative;background:var(--bg);min-width:0}
 #canvas{display:block;background:var(--panel);touch-action:none}
-#emptyHint{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);color:#94a3b8;font-size:16px;text-align:center;pointer-events:none;line-height:1.6}
+#emptyHint{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);color:var(--muted);font-size:16px;text-align:center;pointer-events:none;line-height:1.6}
 #block{position:absolute;inset:0;background:rgba(238,241,246,.92);display:flex;align-items:center;justify-content:center;text-align:center;font-size:16px;color:var(--muted);padding:30px;line-height:1.6;z-index:5}
 #block[hidden]{display:none}
 #inlineEd{position:absolute;display:none;z-index:6;font-family:"Segoe UI",Arial,sans-serif;border:2px solid var(--accent);border-radius:5px;padding:4px 6px;resize:none;box-shadow:0 4px 14px rgba(0,0,0,.18);outline:none;line-height:1.3;background:var(--panel)}
@@ -92,18 +104,19 @@ main{flex:1;display:flex;min-height:0;position:relative}
 #props{flex:1;overflow:auto;padding:12px;min-height:0}
 /* Infoleiste zugeklappt: nur ein schmaler Streifen mit senkrechter Beschriftung */
 #propsPane.zu{width:34px !important}
-#propsPane.zu #props{display:none}
+#propsPane.zu #props,#propsPane.zu #taskBody,#propsPane.zu #taskResizer{display:none}
 .sideToggle{flex:none;display:flex;justify-content:flex-start;align-items:center;width:100%;background:var(--soft);border:0;border-bottom:1px solid var(--line);padding:5px 8px;color:var(--muted);cursor:pointer}
 .sideToggle svg,.palToggle svg{display:block}
 .sideToggle:hover{background:var(--hover);color:var(--accent)}
 #propsPane.zu .sideToggle{flex:1;flex-direction:column;justify-content:flex-start;padding:10px 0;border-bottom:0}
 /* Griff zum Ziehen der Breite */
-.resizer{flex:none;width:6px;cursor:col-resize;background:var(--panel);border-left:1px solid var(--line);border-right:1px solid var(--line);position:relative;z-index:2}
+.resizer{flex:none;width:9px;cursor:col-resize;background:var(--panel);border-left:1px solid var(--line);border-right:1px solid var(--line);position:relative;z-index:2}
 .resizer:hover,.resizer.zieht{background:var(--accent);border-color:var(--accent)}
-.resizer::after{content:"⋮";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:12px;color:var(--muted);pointer-events:none}
-.resizer:hover::after,.resizer.zieht::after{color:#fff}
+.resizer::after{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:6px;height:34px;background:var(--ink);opacity:.75;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;pointer-events:none}
+.resizer:hover::after,.resizer.zieht::after{background:#fff}
 .resizer.aus{display:none}
 body.zieht-breite{cursor:col-resize;user-select:none}
+body.zieht-hoehe{cursor:row-resize;user-select:none}
 body.zieht-breite iframe,body.zieht-breite svg{pointer-events:none}
 .ptitle{font-weight:700;font-size:15px;margin-bottom:4px}
 .pdesc{color:var(--muted);font-size:13px;line-height:1.45;margin:0 0 10px}
@@ -360,4 +373,13 @@ code.kopier{cursor:copy;display:inline-block;margin:3px 0;border:1px dashed var(
 .ico-cloud{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z'/%3E%3C/svg%3E")}
 .ico-warn{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3L2 20h20z'/%3E%3Cpath d='M12 10v4M12 17h.01'/%3E%3C/svg%3E")}
 .ico-half{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M12 4v16'/%3E%3C/svg%3E")}
+.ico-chev-left{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/svg%3E")}
+.ico-chev-right{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E")}
+.ico-chev-up{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 15l7-7 7 7'/%3E%3C/svg%3E")}
+.ico-chev-down{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E")}
+.ico-zoom-in{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L21 21M7.5 10.5h6M10.5 7.5v6'/%3E%3C/svg%3E")}
+.ico-zoom-out{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L21 21M7.5 10.5h6'/%3E%3C/svg%3E")}
+.ico-corner{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 19V7h14M15 4l3 3-3 3'/%3E%3C/svg%3E")}
+.ico-text{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 6V4h14v2M12 4v16M9 20h6'/%3E%3C/svg%3E")}
+.ico-grip,.resizer,#taskResizer{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 54' fill='%23000'%3E%3Ccircle cx='5' cy='5' r='3.2'/%3E%3Ccircle cx='5' cy='16' r='3.2'/%3E%3Ccircle cx='5' cy='27' r='3.2'/%3E%3Ccircle cx='5' cy='38' r='3.2'/%3E%3Ccircle cx='5' cy='49' r='3.2'/%3E%3C/svg%3E")}
 .ico-info{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v6M12 7.5h.01'/%3E%3C/svg%3E")}

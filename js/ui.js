@@ -58,7 +58,7 @@ function renderHints() {
 function updateBlock() {
   const b = $('#block');
   if (App.task && App.task.placeholder) { b.hidden = false; b.innerHTML = 'Du hast noch keine eigene Aufgabe.<br><br><button class="btn primary" onclick="openTaskDialog()">' + ic('plus') + ' Neue Aufgabe anlegen</button>'; }
-  else if (!App.diagType) { b.hidden = false; b.innerHTML = 'Wähle oben zuerst aus, welche <b>Diagrammart</b> zu dieser Aufgabe passt.<br>Danach bekommst du die passenden Werkzeuge.'; }
+  else if (!App.diagType) { b.hidden = false; b.innerHTML = 'Wähle rechts unter der Aufgabe zuerst aus, welche <b>Diagrammart</b> zu dieser Aufgabe passt.<br>Danach bekommst du die passenden Werkzeuge.'; }
   else b.hidden = true;
   const sb = $('#solBanner');
   sb.hidden = !App.editSol;
@@ -67,8 +67,14 @@ function updateBlock() {
 }
 function renderAll() {
   renderTabs(); renderTaskSelect(); renderTaskCard(); renderPalette(); render(); renderProps(); updateStatus(); updateBlock();
+  // Muss noch die Diagrammart gewählt werden, muss die Auswahl (rechts) sichtbar sein
+  if (App.task && !App.task.placeholder && isChoose() && !App.diagType && !App.editSol) { App.collapsed = false; infoleisteOeffnen(); }
+  zeigeAufgabeKnopf();
+}
+// Knopf zum Ein-/Ausblenden des Aufgabentexts passend zum Zustand beschriften
+function zeigeAufgabeKnopf() {
   $('#taskBody').classList.toggle('hidden', App.collapsed);
-  $('#btnCollapse').textContent = App.collapsed ? '▼ Aufgabe' : '▲';
+  $('#btnCollapse').innerHTML = App.collapsed ? ic('chev-down') + ' Aufgabe' : ic('chev-up');
 }
 function loadDrawing() {
   const saved = App.diagType ? LS.get('draw.' + ctxKey()) : null;
@@ -194,15 +200,15 @@ function openHelp() {
   <h3>So arbeitest du mit dem Programm</h3>
   <ol>
     <li><b>Diagrammart wählen:</b> oben über die Reiter. Unter „Gemischt“ entscheidest du selbst, welche Art passt.</li>
-    <li><b>Aufgabe lesen:</b> Wähle mit der Liste (oder ◀ ▶) eine Aufgabe. Überlege zuerst selbst, welche Elemente du brauchst.</li>
+    <li><b>Aufgabe lesen:</b> Wähle mit der Liste (oder ${ic('chev-left')} ${ic('chev-right')}) eine Aufgabe. Der Aufgabentext und deine Hinweise stehen rechts oben in der Infoleiste (mit ${ic('chev-up')} ein-/ausblenden). Überlege zuerst selbst, welche Elemente du brauchst.</li>
     <li><b>Elemente einfügen:</b> Ziehe ein Element aus der linken Leiste auf die Zeichenfläche – oder klicke es einfach an.</li>
     <li><b>Text ändern:</b> Doppelklick auf das Element (bei Klassen direkt in den Bereich Name, Attribute oder Methoden). Oder rechts unter „Eigenschaften“. <span class="kbd">Eingabetaste</span> = fertig, <span class="kbd">Umschalt</span>+<span class="kbd">Eingabetaste</span> = neue Zeile, <span class="kbd">Esc</span> = abbrechen.</li>
     <li><b>Verschieben und Größe:</b> Element mit der Maus ziehen. An den blauen Ecken die Größe ändern, an den Seitenmitten nur die Breite oder nur die Höhe.</li>
-    <li><b>Verbinden:</b> Links eine Verbindungsart anklicken → mit gedrückter Maustaste vom Start-Element zum Ziel-Element ziehen (oder beide nacheinander anklicken). Du kannst das Werkzeug auch direkt aus der Leiste auf das Start-Element ziehen. Bei Aggregation und Komposition ziehst du <b>vom Teil zum Ganzen</b>, die Raute landet am Ganzen. Der Modus bleibt aktiv, bis du <span class="kbd">Esc</span> drückst. <i>Oder schneller:</i> Element anklicken. An allen vier Seiten erscheinen runde Pfeile. Pfeil bis zum Ziel <b>ziehen</b> = Verbindung (an einem blauen Punkt am Ziel loslassen = genau dort andocken). Pfeil nur <b>anklicken</b> = neues Element in diese Richtung, schon verbunden. Im Sequenzdiagramm gibt es stattdessen das blaue <b>⊕</b>.</li>
-    <li><b>Pfeile bearbeiten:</b> Pfeil anklicken. Über dem Pfeil erscheint eine kleine Leiste: Art, Richtung umkehren, ⌐ rechtwinklig, A Beschriftung, Löschen. Pfeil ziehen = Knick einfügen (rastet waagerecht/senkrecht ein). Doppelklick auf einen Knickpunkt = Knick entfernen. Runden Endpunkt auf ein anderes Element ziehen = umhängen, an eine Stelle am Rand ziehen = dort andocken, Doppelklick darauf = wieder automatisch. Beschriftungen und Multiplizitäten kannst du anfassen und verschieben. Verbundene Pfeile wandern mit, wenn du ein Element bewegst.</li>
-    <li><b>Sequenzdiagramm:</b> Nachrichten am blauen Quadrat nach oben/unten ziehen oder rechts „▲ früher / ▼ später“ benutzen.</li>
+    <li><b>Verbinden:</b> Links eine Verbindungsart anklicken → mit gedrückter Maustaste vom Start-Element zum Ziel-Element ziehen (oder beide nacheinander anklicken). Du kannst das Werkzeug auch direkt aus der Leiste auf das Start-Element ziehen. Bei Aggregation und Komposition ziehst du <b>vom Teil zum Ganzen</b>, die Raute landet am Ganzen. Der Modus bleibt aktiv, bis du <span class="kbd">Esc</span> drückst. <i>Oder schneller:</i> Element anklicken. An allen vier Seiten erscheinen runde Pfeile. Pfeil bis zum Ziel <b>ziehen</b> = Verbindung (an einem blauen Punkt am Ziel loslassen = genau dort andocken). Pfeil nur <b>anklicken</b> = neues Element in diese Richtung, schon verbunden. Im Sequenzdiagramm gibt es stattdessen den blauen runden Knopf mit ${ic('plus')}.</li>
+    <li><b>Pfeile bearbeiten:</b> Pfeil anklicken. Über dem Pfeil erscheint eine kleine Leiste: Art, ${ic('swap')} Richtung umkehren, ${ic('corner')} rechtwinklig, ${ic('text')} Beschriftung, ${ic('x')} Löschen. Pfeil ziehen = Knick einfügen (rastet waagerecht/senkrecht ein). Doppelklick auf einen Knickpunkt = Knick entfernen. Runden Endpunkt auf ein anderes Element ziehen = umhängen, an eine Stelle am Rand ziehen = dort andocken, Doppelklick darauf = wieder automatisch. Beschriftungen und Multiplizitäten kannst du anfassen und verschieben. Verbundene Pfeile wandern mit, wenn du ein Element bewegst.</li>
+    <li><b>Sequenzdiagramm:</b> Nachrichten am blauen Quadrat nach oben/unten ziehen oder rechts „${ic('chev-up')} früher“ / „${ic('chev-down')} später“ benutzen.</li>
     <li><b>Löschen:</b> <span class="kbd">Entf</span> oder „Löschen“. <b>Rückgängig:</b> <span class="kbd">Strg</span>+<span class="kbd">Z</span>, wiederholen: <span class="kbd">Strg</span>+<span class="kbd">Y</span>.</li>
-    <li><b>Ansicht:</b> Freie Fläche ziehen = verschieben. <span class="kbd">Strg</span> + Mausrad = vergrößern/verkleinern. „Alles“ zeigt die ganze Zeichnung. Mit „Dunkel“ oben rechts wechselst du zum dunklen Aussehen, mit „Hell“ wieder zurück. <b>Seitenleisten:</b> Den schmalen Rand mit ⋮ neben einer Leiste ziehen = breiter/schmaler, Doppelklick darauf = Standardbreite. Das Leisten-Symbol oben in jeder Leiste klappt sie zu und wieder auf.</li>
+    <li><b>Ansicht:</b> Freie Fläche ziehen = verschieben. <span class="kbd">Strg</span> + Mausrad = vergrößern/verkleinern. „Alles“ zeigt die ganze Zeichnung. Mit „Dunkel“ oben rechts wechselst du zum dunklen Aussehen, mit „Hell“ wieder zurück. <b>Seitenleisten:</b> Den schmalen Rand mit ${ic('grip')} neben einer Leiste ziehen = breiter/schmaler, Doppelklick darauf = Standardbreite. Das Leisten-Symbol oben in jeder Leiste klappt sie zu und wieder auf.</li>
     <li><b>Hinweis</b> zeigt Schritt für Schritt einen Tipp, ohne die ganze Lösung zu verraten. <b>Lösung prüfen</b> prüft deine Zeichnung. <b>Lösung anzeigen</b> öffnet die Musterlösung neben deiner Zeichnung.</li>
   </ol>
   <p>Deine Zeichnungen werden <b>automatisch gespeichert</b> (auf diesem PC). Gelöste Aufgaben werden in der Liste als „gelöst“ markiert.</p>
@@ -239,8 +245,14 @@ $('#mixChooser').addEventListener('click', ev => { const b = ev.target.closest('
 $('#btnHint').onclick = () => {
   const list = hintList();
   if (App.hintIdx >= list.length) { toast('Alle Hinweise sind schon sichtbar. Wenn du nicht weiterkommst, schau dir die Musterlösung an.'); return; }
-  App.hintIdx++; App.collapsed = false; $('#taskBody').classList.remove('hidden'); $('#btnCollapse').textContent = '▲'; renderHints();
+  App.hintIdx++; App.collapsed = false; zeigeAufgabeKnopf(); renderHints();
+  infoleisteOeffnen();
 };
+// Aufgabe und Hinweise stehen in der rechten Infoleiste: ist sie zugeklappt, wird sie geöffnet
+function infoleisteOeffnen() {
+  if (!LS.get('propsZu')) return;
+  LS.set('propsZu', false); infoleisteAnwenden(); nachBreitenAenderung();
+}
 $('#btnCheck').onclick = runCheck;
 $('#btnAI').onclick = aiCheck;
 $('#rdAgain').onclick = runCheck;
@@ -252,7 +264,7 @@ $('#btnReset').onclick = () => {
   pushUndo(); D.nodes = []; D.edges = []; App.sel = null; render(); renderProps(); persistSoon(); closeResult();
   toast('Zeichnung geleert. Mit Strg+Z (Rückgängig) holst du sie zurück.');
 };
-$('#btnCollapse').onclick = () => { App.collapsed = !App.collapsed; $('#taskBody').classList.toggle('hidden', App.collapsed); $('#btnCollapse').textContent = App.collapsed ? '▼ Aufgabe' : '▲'; };
+$('#btnCollapse').onclick = () => { App.collapsed = !App.collapsed; zeigeAufgabeKnopf(); if (!App.collapsed) infoleisteOeffnen(); };
 $('#btnSelectMode').onclick = () => { if (App.mode === 'connect') endConnectMode(); };
 $('#btnUndo').onclick = undo;
 $('#btnRedo').onclick = redo;
@@ -304,6 +316,33 @@ $('#propsToggle').onclick = () => { LS.set('propsZu', !LS.get('propsZu')); infol
 ziehGriff($('#propsResizer'), $('#propsPane'), -1, 200, 640, 'propsW', infoleisteAnwenden);
 ziehGriff($('#palResizer'), $('#palette'), 1, 150, 420, 'palW', renderPalette);
 infoleisteAnwenden();
+
+/* Trennlinie unter dem Aufgabentext: nach oben/unten ziehen = Höhe ändern, Doppelklick = Standardhöhe */
+function aufgabeHoeheAnwenden() {
+  const h = LS.get('taskH'), tb = $('#taskBody');
+  tb.style.height = h ? h + 'px' : '';
+  tb.style.maxHeight = h ? 'calc(100% - 90px)' : '';   // unten bleibt immer etwas Platz für die Infos
+}
+(function () {
+  const griff = $('#taskResizer'), tb = $('#taskBody');
+  griff.addEventListener('pointerdown', ev => {
+    if (ev.button !== 0) return;
+    ev.preventDefault();
+    const y0 = ev.clientY, h0 = tb.getBoundingClientRect().height;
+    const hMax = $('#propsPane').getBoundingClientRect().height - 90;
+    tb.style.maxHeight = 'calc(100% - 90px)';
+    griff.setPointerCapture(ev.pointerId); griff.classList.add('zieht'); document.body.classList.add('zieht-hoehe');
+    const bewegen = e => { tb.style.height = clamp(Math.round(h0 + e.clientY - y0), 60, Math.max(60, hMax)) + 'px'; };
+    const loslassen = () => {
+      griff.removeEventListener('pointermove', bewegen); griff.removeEventListener('pointerup', loslassen); griff.removeEventListener('pointercancel', loslassen);
+      griff.classList.remove('zieht'); document.body.classList.remove('zieht-hoehe');
+      LS.set('taskH', Math.round(tb.getBoundingClientRect().height));
+    };
+    griff.addEventListener('pointermove', bewegen); griff.addEventListener('pointerup', loslassen); griff.addEventListener('pointercancel', loslassen);
+  });
+  griff.addEventListener('dblclick', () => { LS.set('taskH', null); aufgabeHoeheAnwenden(); });
+  aufgabeHoeheAnwenden();
+})();
 $('#mClose').onclick = closeModal;
 $('#modal').addEventListener('click', ev => { if (ev.target.id === 'modal') closeModal(); });
 
