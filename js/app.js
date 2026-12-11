@@ -74,13 +74,14 @@ function stilZiele() {
   if (App.sel.edge) { const e = edgeById(App.sel.edge); return e ? [e] : []; }
   return selNodes().map(byId).filter(Boolean);
 }
-let stilSchluessel = '';
+let stilSchluessel = '', stilOffen = false;   // Farben-Menü startet immer zugeklappt
 function stilPanel() {
   const p = $('#stilPanel'); if (!p) return;   // schmale Leiste: kein Farben-Menü
   const ziele = stilZiele();
   const nurPfeile = ziele.length > 0 && ziele.every(o => o.from !== undefined);
   // Ein Farbraster für beides: oben umschalten zwischen „Hintergrund“ (Innenfarbe) und „Linie“ (Rand bzw. Pfeil)
-  const gemerkt = LS.get('stilTab'), zu = !!LS.get('stilZu'), tab = nurPfeile ? 'l' : (gemerkt === 'l' || gemerkt === 't' ? gemerkt : 'f');
+  const gemerkt = LS.get('stilTab'), zu = !stilOffen,
+    tab = nurPfeile ? 'l' : (gemerkt === 'l' || gemerkt === 't' ? gemerkt : 'f');
   const key = JSON.stringify([ziele.map(o => o.id + JSON.stringify(o.stil || {})), zu, tab]);
   if (key === stilSchluessel) return;   // nur neu aufbauen, wenn sich etwas geändert hat
   stilSchluessel = key;
@@ -131,7 +132,7 @@ function stilPanel() {
 // Die linke Leiste wird oft neu aufgebaut – deshalb hört die Leiste selbst auf Klicks im Farben-Menü
 $('#palette').addEventListener('click', ev => {
   const b = ev.target.closest('#stilPanel button'); if (!b) return;
-  if (b.id === 'stKopf') { LS.set('stilZu', !LS.get('stilZu')); stilPanel(); return; }
+  if (b.id === 'stKopf') { stilOffen = !stilOffen; stilPanel(); return; }
   if (b.dataset.stTab) { LS.set('stilTab', b.dataset.stTab); stilPanel(); return; }
   if (b.dataset.st) setzeFarbe(b.dataset.st, b.dataset.farbe);
   if (b.dataset.tf) { const k = b.dataset.tf, el = stilZiele().filter(o => o.from === undefined); setzeText(k, !(el.length && el.every(o => o.stil && o.stil[k]))); }
